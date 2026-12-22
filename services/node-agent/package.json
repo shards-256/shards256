@@ -1,0 +1,13 @@
+{
+  "name": "@shard256/node-agent",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@shard256/crypto": "*",
+    "@shard256/types": "*"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  }
+}

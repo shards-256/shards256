@@ -1,0 +1,109 @@
+.screen {
+  display: grid;
+  grid-template-rows: auto 1fr auto auto;
+  height: 100%;
+  padding: 4% 5% 3%;
+  color: var(--color-phosphor);
+  font-family: var(--font-crt);
+}
+
+.charts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8%;
+}
+
+.chart {
+  margin: 0;
+  opacity: 0.85;
+}
+
+.chart svg {
+  display: block;
+  width: 100%;
+  height: 7cqw;
+  border-left: 1px solid var(--color-phosphor-dim);
+  border-bottom: 1px solid var(--color-phosphor-dim);
+}
+
+.chartLabel {
+  margin-bottom: 0.4em;
+  color: var(--color-phosphor-dim);
+  font-size: 1.6cqw;
+  letter-spacing: 0.12em;
+}
+
+.bar {
+  fill: var(--color-phosphor);
+  opacity: 0.85;
+}
+
+.barPeak {
+  fill: var(--color-phosphor-hot);
+}
+
+.curve {
+  fill: none;
+  stroke: var(--color-phosphor-hot);
+  stroke-width: 0.6;
+  vector-effect: non-scaling-stroke;
+}
+
+.logoWrap {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+.orbit {
+  position: absolute;
+  width: 78%;
+  fill: none;
+  stroke: var(--color-phosphor);
+  stroke-width: 0.8;
+  opacity: 0.55;
+}
+
+.logo {
+  position: relative;
+  margin: 0;
+  color: var(--color-phosphor-hot);
+  font-family: var(--font-pixel);
+  font-size: 9cqw;
+  letter-spacing: 0.02em;
+  text-shadow: 0 0 0.3em var(--color-phosphor-glow);
+}
+
+.cta {
+  margin: 0 0 3%;
+  text-align: center;
+  font-size: 2.6cqw;
+  letter-spacing: 0.35em;
+}
+
+.cursor {
+  display: inline-block;
+  width: 0.6em;
+  height: 0.9em;
+  margin-left: 0.2em;
+  vertical-align: -0.1em;
+  background: currentColor;
+  animation: blink 1s steps(1) infinite;
+}
+
+.footer {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--color-phosphor-dim);
+  font-size: 1.5cqw;
+  letter-spacing: 0.12em;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}

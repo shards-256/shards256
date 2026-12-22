@@ -1,0 +1,33 @@
+.note {
+  position: absolute;
+  top: var(--note-y);
+  left: var(--note-x);
+  z-index: 2;
+  width: 8.5rem;
+  min-height: 6.5rem;
+  margin: 0;
+  padding: var(--space-3);
+  border: 0;
+  background: linear-gradient(180deg, rgb(0 0 0 / 0.06), transparent 18%), var(--note-color);
+  box-shadow: 0 8px 14px rgb(0 0 0 / 0.25);
+  color: var(--color-paper-ink);
+  font-family: var(--font-hand);
+  font-size: 0.95rem;
+  line-height: 1.25;
+  text-align: left;
+  transform: rotate(var(--note-rotate));
+  transition: transform var(--duration-base) var(--ease-out);
+}
+
+button.note {
+  cursor: pointer;
+}
+
+button.note:hover,
+button.note:focus-visible {
+  transform: rotate(0deg) scale(1.05);
+}
+
+.yellow { --note-color: var(--color-note-yellow); }
+.pink { --note-color: var(--color-note-pink); }
+.lilac { --note-color: var(--color-note-lilac); }

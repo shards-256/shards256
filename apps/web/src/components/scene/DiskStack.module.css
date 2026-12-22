@@ -1,0 +1,50 @@
+.stack {
+  --disk-offset: 2.9rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  position: relative;
+  height: var(--disk-offset);
+}
+
+.item:last-child {
+  height: auto;
+}
+
+.item:nth-child(odd) .disk {
+  transform: rotate(-2deg);
+}
+
+.item:nth-child(even) .disk {
+  transform: translateX(0.6rem) rotate(1.5deg);
+}
+
+.item:nth-child(n) .disk:is(:hover, :focus-visible) {
+  transform: translateX(1.6rem);
+}
+
+@media (max-width: 899px) {
+  .stack {
+    display: flex;
+    gap: var(--space-3);
+    overflow-x: auto;
+    padding: var(--space-4) var(--space-1);
+    scroll-snap-type: x mandatory;
+  }
+
+  .item,
+  .item:last-child {
+    flex: 0 0 auto;
+    height: auto;
+    scroll-snap-align: start;
+  }
+
+  .item:nth-child(n) .disk,
+  .item:nth-child(n) .disk:is(:hover, :focus-visible) {
+    --disk-size: 7.5rem;
+    transform: none;
+  }
+}

@@ -1,0 +1,81 @@
+.workbench {
+  position: relative;
+  overflow: hidden;
+  padding: var(--space-16) var(--space-6);
+  background:
+    radial-gradient(ellipse 60% 50% at 50% 30%, rgb(255 255 255 / 0.05), transparent 70%),
+    repeating-conic-gradient(from 200deg at 50% -20%, transparent 0 8deg, rgb(255 255 255 / 0.015) 8deg 9deg),
+    var(--color-desk-off);
+  transition: background-color var(--duration-slow) var(--ease-out);
+}
+
+.workbench[data-lights="true"] {
+  background:
+    radial-gradient(ellipse 70% 60% at 50% 25%, rgb(255 255 255 / 0.35), transparent 70%),
+    var(--color-desk-on);
+}
+
+.stage {
+  --disk-column: 11rem;
+  --notes-overhang: 6rem;
+  display: grid;
+  grid-template-columns: minmax(var(--disk-column), 1fr) minmax(0, 46rem) minmax(0, 1fr);
+  align-items: end;
+  gap: var(--space-8);
+  max-width: var(--layout-max);
+  margin: 0 auto;
+}
+
+.disks {
+  justify-self: end;
+  padding-bottom: var(--space-4);
+}
+
+.monitorArea {
+  position: relative;
+}
+
+.workbench[data-lights="true"] .monitorArea {
+  margin-bottom: var(--notes-overhang);
+}
+
+.notes {
+  position: absolute;
+  inset: 0;
+  animation: fade-in var(--duration-slow) var(--ease-out);
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (max-width: 1199px) {
+  .stage {
+    --notes-overhang: 0rem;
+  }
+
+  .notes {
+    display: none;
+  }
+}
+
+@media (max-width: 899px) {
+  .workbench {
+    padding: var(--space-10) var(--space-4);
+  }
+
+  .stage {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .monitorArea {
+    order: -1;
+    padding-right: var(--space-4);
+  }
+
+  .disks {
+    justify-self: stretch;
+  }
+}

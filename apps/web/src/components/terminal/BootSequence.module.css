@@ -1,0 +1,48 @@
+.boot {
+  height: 100%;
+  padding: 5% 6%;
+  color: var(--color-terminal-ink);
+  font-family: var(--font-crt);
+  font-size: var(--screen-text);
+}
+
+.title {
+  margin: 0 0 1em;
+  color: var(--color-terminal-dim);
+}
+
+.progress {
+  height: 0.9em;
+  margin-bottom: 1.4em;
+  border: 1px solid var(--color-terminal-dim);
+}
+
+.progressFill {
+  display: block;
+  height: 100%;
+  background: repeating-linear-gradient(90deg, var(--color-success) 0 0.5em, transparent 0.5em 0.65em);
+  transition: width var(--duration-base) var(--ease-out);
+}
+
+.lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.line {
+  display: flex;
+  gap: 0.6em;
+  margin-bottom: 0.35em;
+}
+
+.dots {
+  flex: 1;
+  border-bottom: 1px dotted var(--color-terminal-dim);
+  transform: translateY(-0.35em);
+}
+
+.signOff {
+  margin-top: 1.2em;
+  color: var(--color-terminal-dim);
+}

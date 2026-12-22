@@ -1,0 +1,26 @@
+.illustration {
+  display: block;
+  width: 7.5rem;
+  height: auto;
+  flex: none;
+}
+
+.line {
+  stroke: var(--color-ink-dim);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.soft {
+  fill: var(--color-surface-raised);
+}
+
+.accent {
+  stroke: var(--color-accent);
+}
+
+.accentFill {
+  fill: var(--color-accent);
+  stroke: none;
+}

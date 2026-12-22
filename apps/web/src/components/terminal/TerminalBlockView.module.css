@@ -1,0 +1,138 @@
+.text {
+  margin: 0 0 0.6em;
+  max-width: 62ch;
+}
+
+.heading {
+  margin: 0.4em 0 0.3em;
+  color: var(--color-phosphor);
+}
+
+.list,
+.steps {
+  margin: 0 0 0.6em;
+  padding-left: 1.6em;
+}
+
+.list li,
+.steps li {
+  margin-bottom: 0.2em;
+}
+
+.list {
+  padding-left: 0;
+  list-style: none;
+}
+
+.list li {
+  position: relative;
+  padding-left: 1.2em;
+}
+
+.list li::before {
+  content: "";
+  position: absolute;
+  top: 0.6em;
+  left: 0.2em;
+  width: 0.4em;
+  height: 0.4em;
+  background: var(--color-phosphor);
+}
+
+.steps li::marker {
+  color: var(--color-phosphor);
+}
+
+.pairs {
+  display: grid;
+  gap: 0.2em;
+  margin: 0 0 0.6em;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: 9em 1fr;
+  gap: 1em;
+}
+
+.pair dt {
+  color: var(--color-terminal-dim);
+}
+
+.pair dd {
+  margin: 0;
+}
+
+.tableWrap {
+  overflow-x: auto;
+  margin-bottom: 0.6em;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table th {
+  color: var(--color-terminal-dim);
+  font-weight: inherit;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.table th,
+.table td {
+  padding: 0.15em 1em 0.15em 0;
+  border-bottom: 1px dashed var(--color-terminal-line);
+  vertical-align: top;
+}
+
+.table td:nth-child(3) {
+  color: var(--color-phosphor);
+}
+
+.status {
+  margin: 0 0 0.6em;
+  padding: 0;
+  list-style: none;
+}
+
+.statusItem {
+  display: grid;
+  grid-template-columns: 9em 7.5em 1fr;
+  gap: 0.8em;
+  margin-bottom: 0.3em;
+}
+
+.statusLabel {
+  color: var(--color-terminal-ink);
+}
+
+.statusNote {
+  color: var(--color-terminal-dim);
+}
+
+.code {
+  margin: 0 0 0.6em;
+  padding: 0.6em 0.8em;
+  border-left: 2px solid var(--color-phosphor);
+  background: var(--color-terminal-panel);
+  font: inherit;
+  white-space: pre-wrap;
+}
+
+@container monitor (max-width: 520px) {
+  .pair,
+  .statusItem {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+}
+
+.statusState::before {
+  content: "[";
+}
+
+.statusState::after {
+  content: "]";
+}

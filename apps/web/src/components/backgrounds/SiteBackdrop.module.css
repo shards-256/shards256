@@ -1,0 +1,11 @@
+/*
+ * Fixed behind all content: z-index -1 paints it above the page colour but below every
+ * element, so it shows only where a page leaves its background clear.
+ */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  mask-image: radial-gradient(ellipse 90% 80% at 50% 45%, #000 30%, transparent 100%);
+}

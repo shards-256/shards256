@@ -1,0 +1,16 @@
+/*
+ * The font size follows the frame's width, so the drawing always fills it exactly:
+ * a monospace cell is 0.6em wide, and the line height is 1.
+ */
+.art {
+  margin: 0;
+  overflow: hidden;
+  color: var(--color-ink);
+  font-family: var(--font-mono);
+  font-size: calc(100cqi / (var(--ascii-cols) * 0.6));
+  font-variant-ligatures: none;
+  line-height: 1;
+  letter-spacing: 0;
+  white-space: pre;
+  user-select: none;
+}

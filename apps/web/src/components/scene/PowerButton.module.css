@@ -1,0 +1,48 @@
+.group {
+  display: flex;
+  align-items: center;
+  gap: 1.6cqw;
+}
+
+.led {
+  width: 1cqw;
+  height: 1cqw;
+  border-radius: 50%;
+  background: var(--color-led-off);
+  transition: background var(--duration-base) var(--ease-out), box-shadow var(--duration-base) var(--ease-out);
+}
+
+.led[data-on="true"] {
+  background: var(--color-success);
+}
+
+.knob {
+  width: 4.6cqw;
+  height: 4.6cqw;
+  border: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, var(--color-knob-light), var(--color-knob) 55%, var(--color-knob-dark));
+  box-shadow: 0 0.4cqw 0.8cqw rgb(0 0 0 / 0.6), inset 0 0 0 0.25cqw rgb(0 0 0 / 0.35);
+  cursor: pointer;
+  transition: transform var(--duration-fast) var(--ease-out);
+}
+
+.knob:active {
+  transform: scale(0.94);
+}
+
+/* The knob is drawn to scale with the monitor; this keeps its touch area at least 44px. */
+.knob {
+  position: relative;
+}
+
+.knob::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, 2.75rem);
+  height: max(100%, 2.75rem);
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+}

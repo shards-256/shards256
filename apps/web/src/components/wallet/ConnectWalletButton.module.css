@@ -1,0 +1,61 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  height: 2.5rem;
+  padding: 0 var(--space-4);
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out);
+}
+
+.large {
+  height: 3rem;
+  padding: 0 var(--space-6);
+}
+
+.placeholder {
+  width: 9.5rem;
+  border-color: var(--color-line);
+}
+
+.primary {
+  background: var(--color-ink);
+  color: var(--color-bg);
+}
+
+.primary:hover {
+  background: var(--color-paper);
+}
+
+.warning {
+  border-color: var(--color-warning);
+  background: transparent;
+  color: var(--color-warning);
+}
+
+.account {
+  padding-left: var(--space-2);
+  border-color: var(--color-line-strong);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+.account:hover {
+  border-color: var(--color-ink-dim);
+}
+
+/* Very narrow phones: "Connect" alone keeps the header on one line; the accessible name stays complete. */
+@media (max-width: 359px) {
+  .optional {
+    display: none;
+  }
+}

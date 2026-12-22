@@ -1,0 +1,109 @@
+.monitor {
+  container: monitor / inline-size;
+  position: relative;
+  width: 100%;
+  --screen-text: clamp(11px, 1.9cqw, 17px);
+}
+
+.case {
+  position: relative;
+  z-index: 1;
+  padding: 5cqw 5cqw 0;
+  border-radius: 4.5cqw 4.5cqw 3cqw 3cqw;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.14), transparent 14%),
+    linear-gradient(160deg, var(--color-case-light), var(--color-case) 45%, var(--color-case-dark));
+  box-shadow:
+    inset 0 2px 0 rgb(255 255 255 / 0.18),
+    inset 0 -0.6cqw 1cqw rgb(0 0 0 / 0.5),
+    0 4cqw 8cqw rgb(0 0 0 / 0.55);
+}
+
+.side {
+  position: absolute;
+  top: 2.5cqw;
+  right: -4cqw;
+  bottom: 5cqw;
+  width: 8cqw;
+  border-radius: 0 3cqw 3cqw 0;
+  background:
+    repeating-linear-gradient(180deg, transparent 0 1.1cqw, rgb(0 0 0 / 0.45) 1.1cqw 1.6cqw) 50% 40% / 30% 30% no-repeat,
+    linear-gradient(90deg, var(--color-case-dark), var(--color-case) 40%, var(--color-case-dark));
+  transform: skewY(-6deg);
+  transform-origin: left;
+}
+
+.bezel {
+  padding: 2.4cqw;
+  border-radius: 3.4cqw;
+  background: linear-gradient(180deg, var(--color-bezel-dark), var(--color-bezel));
+  box-shadow:
+    inset 0 0 0 0.3cqw rgb(0 0 0 / 0.6),
+    inset 0 1.2cqw 2cqw rgb(0 0 0 / 0.7),
+    0 1px 0 rgb(255 255 255 / 0.12);
+}
+
+.screen {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: 3cqw / 3.6cqw;
+  background: radial-gradient(ellipse at 50% 45%, var(--color-screen-center), var(--color-screen-edge) 75%);
+  box-shadow: inset 0 0 4cqw rgb(0 0 0 / 0.9);
+}
+
+.screen::before,
+.screen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.screen::before {
+  background: repeating-linear-gradient(0deg, rgb(0 0 0 / 0.22) 0 1px, transparent 1px 3px);
+  mix-blend-mode: multiply;
+}
+
+.screen::after {
+  background:
+    radial-gradient(ellipse at 28% 8%, rgb(255 255 255 / 0.09), transparent 38%),
+    radial-gradient(ellipse at 50% 50%, transparent 62%, rgb(0 0 0 / 0.55));
+}
+
+.content {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+.panel {
+  display: flex;
+  align-items: center;
+  gap: 2.6cqw;
+  height: 10cqw;
+  padding: 0 1cqw;
+}
+
+.label {
+  color: var(--color-case-ink);
+  font-family: var(--font-mono);
+  font-size: 1.35cqw;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.vents {
+  display: flex;
+  gap: 0.6cqw;
+}
+
+.vents span {
+  width: 0.5cqw;
+  height: 2.6cqw;
+  border-radius: 0.2cqw;
+  background: rgb(0 0 0 / 0.55);
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.1);
+}

@@ -1,0 +1,32 @@
+.pqToggle {
+  margin-left: auto;
+}
+
+.row:hover td {
+  background: var(--color-surface);
+}
+
+.poolLink {
+  display: inline-grid;
+  gap: 0.15rem;
+  margin-right: var(--space-3);
+  color: var(--color-ink);
+  text-decoration: none;
+  vertical-align: middle;
+}
+
+/* Make the whole row's first cell area clickable without nesting interactive elements. */
+.poolLink:hover .name {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.name {
+  font-weight: 500;
+}
+
+.ticker {
+  color: var(--color-ink-dim);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}

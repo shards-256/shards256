@@ -1,0 +1,19 @@
+{
+  "name": "shard256",
+  "version": "1.0.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "workspaces": [
+    "apps/*",
+    "packages/*",
+    "services/*",
+    "contracts"
+  ],
+  "scripts": {
+    "dev": "npm --workspace=@shard256/web run dev",
+    "build": "npm --workspace=@shard256/web run build",
+    "start": "npm --workspace=@shard256/web run start",
+    "lint": "npm --workspace=@shard256/web run lint",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  }
+}

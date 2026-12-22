@@ -1,0 +1,10 @@
+{
+  "name": "@shard256/contracts",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Robinhood Chain smart contracts for SHARD256",
+  "scripts": {
+    "build": "echo 'Contracts workspace scaffolded — add Foundry or Hardhat build here'",
+    "test": "echo 'Contracts workspace scaffolded — add contract tests here'"
+  }
+}

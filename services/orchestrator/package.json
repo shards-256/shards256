@@ -1,0 +1,13 @@
+{
+  "name": "@shard256/orchestrator",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@shard256/crypto": "*",
+    "@shard256/types": "*"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  }
+}

@@ -1,0 +1,25 @@
+.checks {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.check {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 3rem;
+  border-bottom: 1px solid var(--color-line);
+  font-size: var(--text-sm);
+}
+
+.check:last-child {
+  border-bottom: 0;
+}
+
+.fail {
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+}

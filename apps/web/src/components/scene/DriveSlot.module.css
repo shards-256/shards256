@@ -1,0 +1,42 @@
+.drive {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1;
+  height: 3.4cqw;
+  padding: 0 1.4cqw;
+  border-radius: 0.6cqw;
+  background: linear-gradient(180deg, var(--color-bezel-dark), var(--color-bezel));
+  box-shadow: inset 0 0.3cqw 0.6cqw rgb(0 0 0 / 0.8), 0 1px 0 rgb(255 255 255 / 0.12);
+  transition: box-shadow var(--duration-fast) var(--ease-out);
+}
+
+.drive[data-over="true"] {
+  box-shadow: inset 0 0.3cqw 0.6cqw rgb(0 0 0 / 0.8), 0 0 0 0.25cqw var(--color-accent);
+}
+
+.slit {
+  flex: 1;
+  height: 0.5cqw;
+  border-radius: 0.3cqw;
+  background: var(--color-void);
+}
+
+.activity {
+  width: 0.8cqw;
+  height: 0.8cqw;
+  margin-left: 1.2cqw;
+  border-radius: 50%;
+  background: var(--color-led-off);
+}
+
+.drive[data-reading="true"] .activity {
+  background: var(--color-accent);
+  animation: flicker 120ms steps(2) infinite;
+}
+
+@keyframes flicker {
+  50% {
+    opacity: 0.4;
+  }
+}

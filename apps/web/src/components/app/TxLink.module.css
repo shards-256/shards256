@@ -1,0 +1,11 @@
+.link {
+  color: var(--color-ink);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  text-underline-offset: 0.2em;
+}
+
+.none {
+  color: var(--color-ink-dim);
+  font-size: var(--text-xs);
+}

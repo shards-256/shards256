@@ -1,0 +1,19 @@
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-ink);
+  font: inherit;
+  cursor: pointer;
+  transition: color var(--duration-fast) var(--ease-out);
+}
+
+.link:hover {
+  color: var(--color-accent);
+}
+
+.underline {
+  text-decoration: underline;
+  text-decoration-color: var(--color-ink-dim);
+  text-underline-offset: 0.2em;
+}

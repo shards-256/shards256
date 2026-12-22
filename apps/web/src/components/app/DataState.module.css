@@ -1,0 +1,31 @@
+.loading {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-6) 0;
+}
+
+.bar {
+  height: 0.9rem;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-raised);
+}
+
+.bar:nth-child(2) {
+  width: 80%;
+}
+
+.bar:nth-child(3) {
+  width: 55%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bar {
+    animation: shimmer 1.4s var(--ease-out) infinite;
+  }
+}
+
+@keyframes shimmer {
+  50% {
+    opacity: 0.5;
+  }
+}
