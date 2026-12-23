@@ -17,11 +17,10 @@ import {
   poolTemplates,
   pqSecuredBadge,
   revenueNote,
-  revenueSplit,
   sdkExample,
   slashingConditions,
 } from "./network";
-import { readinessLayers, readinessPledge } from "./transparency";
+import { readinessPledge } from "./transparency";
 
 export interface DocsSection {
   id: string;
@@ -44,9 +43,9 @@ export interface DocsGroup {
 const overview: DocsChapter = {
   slug: "overview",
   title: "Overview",
-  summary: "What SHARD256 is, who it is for and why it is post-quantum from day one.",
+  summary: "What SHARDS256 is, who it is for and why it is post-quantum from day one.",
   sections: [
-    { id: "what-it-is", title: "What SHARD256 is", blocks: [{ kind: "text", text: aboutSummary }, { kind: "pairs", rows: aboutFacts }] },
+    { id: "what-it-is", title: "What SHARDS256 is", blocks: [{ kind: "text", text: aboutSummary }, { kind: "pairs", rows: aboutFacts }] },
     { id: "why-post-quantum", title: "Why post-quantum", blocks: [{ kind: "text", text: aboutThesis }] },
     { id: "meaning-of-256", title: "The meaning of 256", blocks: [{ kind: "pairs", rows: meaningOf256 }] },
   ],
@@ -64,17 +63,12 @@ const cryptography: DocsChapter = {
     },
     { id: "hybrid", title: "The hybrid principle", blocks: [{ kind: "text", text: hybridPrinciple }] },
     {
-      id: "root-of-trust",
-      title: "Root of trust: SLH-DSA",
+      id: "governance",
+      title: "Governance keys",
       blocks: [
         {
           kind: "text",
-          text: "Admin keys, contract upgrades and emergency pauses are signed with SLH-DSA (SPHINCS+). Its signatures are large, but its security rests on hash functions alone, which makes it the most conservative choice for keys that are rarely used and must last for decades.",
-        },
-        {
-          kind: "text",
-          text: "Because these actions are rare, the gas cost is acceptable. Where on-chain verification is too expensive, signatures are verified off-chain and enforced through a timelock.",
-          tone: "muted",
+          text: "Upgrades and parameter changes go through a timelock that a multisig controls, and a guardian can pause the contracts. These keys are classical ECDSA. Post-quantum signatures for governance are not built yet.",
         },
       ],
     },
@@ -84,7 +78,7 @@ const cryptography: DocsChapter = {
       blocks: [
         {
           kind: "text",
-          text: "Every connection, client to API and node to orchestrator, uses TLS 1.3 with the hybrid X25519MLKEM768 key exchange, supported by OpenSSL 3.5+, BoringSSL and Cloudflare.",
+          text: "The web app is served through Cloudflare, which offers the hybrid X25519MLKEM768 key exchange to browsers that support it. Job data does not depend on it: a payload is encrypted with ML-KEM-768 + X25519 before it leaves the browser.",
         },
       ],
     },
@@ -109,14 +103,13 @@ const architecture: DocsChapter = {
         {
           kind: "pairs",
           rows: [
-            { label: "ML-DSA-44 (NIST)", value: "About 1.2M gas per signature" },
-            { label: "ML-DSA-44 (EVM-friendly)", value: "About 0.85M gas per signature" },
-            { label: "Falcon-512 (EVM-friendly)", value: "About 1.4M to 1.55M gas per signature" },
+            { label: "ML-DSA-44 (FIPS 204)", value: "About 8.4M gas per epoch, simulated on Robinhood Chain testnet" },
+            { label: "Verifier", value: "ZKNOX Solidity implementation, not audited yet" },
           ],
         },
         {
           kind: "text",
-          text: "PQEpochVerifier is modular: when the EIP-8051 (ML-DSA) or EIP-8052 (Falcon) precompiles become available on Arbitrum Orbit chains, the verifier switches to them for a fraction of the cost.",
+          text: "PQEpochVerifier is modular: the timelock can replace the ML-DSA verifier, for example with the EIP-8051 precompile if it becomes available on Robinhood Chain.",
           tone: "muted",
         },
       ],
@@ -200,9 +193,9 @@ const operators: DocsChapter = {
             "Heartbeats signed with ML-DSA",
             "Generates TEE attestation and decrypts jobs only inside the enclave",
             "Signs hybrid receipts; private keys stay in sealed storage",
-            "Built on liboqs or the NIST reference implementations (FIPS 203/204)",
           ],
         },
+        { kind: "text", text: "The node agent is in development and is not released yet.", tone: "muted" },
       ],
     },
     { id: "badge", title: "PQ-Secured badge", blocks: [{ kind: "text", text: pqSecuredBadge }] },
@@ -213,7 +206,7 @@ const operators: DocsChapter = {
 const economics: DocsChapter = {
   slug: "pools-and-holders",
   title: "Pools & holders",
-  summary: "Rune-based pools, bonding curves, revenue and private trading.",
+  summary: "Rune-based pools, bonding curves and revenue.",
   sections: [
     { id: "pools", title: "GPU pools", blocks: [{ kind: "list", items: poolMechanics }] },
     { id: "templates", title: "Job templates", blocks: [{ kind: "pairs", rows: poolTemplates }] },
@@ -221,33 +214,8 @@ const economics: DocsChapter = {
       id: "revenue",
       title: "Revenue split",
       blocks: [
-        { kind: "pairs", rows: revenueSplit },
+        { kind: "revenue" },
         { kind: "text", text: revenueNote, tone: "muted" },
-      ],
-    },
-    {
-      id: "smart-account",
-      title: "PQ Smart Account",
-      blocks: [
-        {
-          kind: "text",
-          text: "An ERC-4337 smart account that requires both an ECDSA signature and a Falcon-512 or ML-DSA-44 signature for every transaction. It secures the protocol treasury, large operator stakes and any holder who wants a quantum-safe wallet, and builds on the SHARD256 Post-Quantum Vault.",
-        },
-      ],
-    },
-    {
-      id: "privacy-pool",
-      title: "PrivacyPool",
-      blocks: [
-        {
-          kind: "list",
-          items: [
-            "Hash-based commitments and nullifiers (SHA-256 / Poseidon)",
-            "STARK proofs instead of pairing-based Groth16 or PLONK",
-            "Private Rune purchases, job payments and operator payouts",
-            "Optional view keys for audit and compliance",
-          ],
-        },
       ],
     },
   ],
@@ -256,7 +224,7 @@ const economics: DocsChapter = {
 const sdk: DocsChapter = {
   slug: "client-sdk",
   title: "Client SDK",
-  summary: "Encrypt for a node and verify what comes back, in TypeScript or Python.",
+  summary: "Encrypt for a node and verify what comes back, in TypeScript.",
   sections: [
     { id: "usage", title: "Usage", blocks: [{ kind: "code", code: sdkExample }] },
     {
@@ -266,7 +234,7 @@ const sdk: DocsChapter = {
         {
           kind: "pairs",
           rows: [
-            { label: "encryptForNode", value: "AES-256-GCM payload with the key wrapped by ML-KEM-768 + X25519" },
+            { label: "sealPayload", value: "AES-256-GCM payload with the key wrapped by ML-KEM-768 + X25519" },
             { label: "verifyReceipt", value: "Checks ML-DSA + ECDSA signatures, the Merkle epoch proof and the Bitcoin anchor" },
           ],
         },
@@ -279,7 +247,7 @@ const sdk: DocsChapter = {
 const bitcoin: DocsChapter = {
   slug: "bitcoin-layer",
   title: "Bitcoin layer",
-  summary: "What SHARD256 does on Bitcoin, and the limits we state plainly.",
+  summary: "What SHARDS256 does on Bitcoin, and the limits we state plainly.",
   sections: [
     {
       id: "what-we-do",
@@ -288,7 +256,7 @@ const bitcoin: DocsChapter = {
         {
           kind: "list",
           items: [
-            "Each pool is etched as a Rune using a stack already proven on mainnet",
+            "Each pool is etched as a Rune before its curve opens",
             "Every epoch, the SHA-256 Merkle root and ML-DSA signature digest are written to OP_RETURN",
             "Treasury funds sit in fresh P2WSH outputs with no address reuse, so public keys stay hidden until spent",
             "Large balances avoid Taproot key-path outputs, which expose the public key immediately",
@@ -315,7 +283,7 @@ const bitcoin: DocsChapter = {
           items: [
             "Bitcoin does not support post-quantum signatures yet: this layer is PQ-ready, not quantum-proof",
             "Runes still move with the Schnorr/ECDSA signatures of the holder's wallet",
-            "Quantum-proof claims apply only to job encryption, node identity, receipts and PQ smart accounts",
+            "Quantum-proof claims apply only to job encryption, node identity, and receipts",
           ],
         },
       ],
@@ -328,7 +296,7 @@ const readiness: DocsChapter = {
   title: "Quantum readiness",
   summary: "The post-quantum status of every layer, kept honest.",
   sections: [
-    { id: "status", title: "Status by layer", blocks: [{ kind: "status", items: readinessLayers }] },
+    { id: "status", title: "Status by layer", blocks: [{ kind: "readiness" }] },
     { id: "pledge", title: "How we talk about it", blocks: [{ kind: "text", text: readinessPledge }] },
     {
       id: "tee",
@@ -336,7 +304,7 @@ const readiness: DocsChapter = {
       blocks: [
         {
           kind: "text",
-          text: "Attestation chains from GPU and CPU vendors (NVIDIA, Intel, AMD) still use classical signatures. SHARD256 wraps every attestation result with the node's ML-DSA signature, but the vendor root of trust itself is not yet post-quantum.",
+          text: "Attestation chains from GPU and CPU vendors (NVIDIA, Intel, AMD) still use classical signatures. SHARDS256 wraps every attestation result with the node's ML-DSA signature, but the vendor root of trust itself is not yet post-quantum.",
         },
       ],
     },
@@ -346,7 +314,7 @@ const readiness: DocsChapter = {
 const references: DocsChapter = {
   slug: "references",
   title: "References",
-  summary: "Standards and implementations SHARD256 builds on.",
+  summary: "Standards and implementations SHARDS256 builds on.",
   sections: [
     {
       id: "standards",
@@ -357,7 +325,6 @@ const references: DocsChapter = {
           rows: [
             { label: "FIPS 203", value: "ML-KEM, module-lattice key encapsulation" },
             { label: "FIPS 204", value: "ML-DSA, module-lattice digital signatures" },
-            { label: "FIPS 205", value: "SLH-DSA, stateless hash-based signatures" },
             { label: "EIP-8051 / 8052", value: "ML-DSA and Falcon precompiles (draft)" },
             { label: "BIP-360 / 361", value: "P2MR outputs and post-quantum migration (draft)" },
           ],
@@ -371,9 +338,9 @@ const references: DocsChapter = {
         {
           kind: "list",
           items: [
-            "Open Quantum Safe / liboqs",
-            "ZKNOX ETHFALCON and Solidity ML-DSA verifiers",
-            "NIST known-answer test vectors (KAT) for every primitive",
+            "noble-post-quantum for ML-DSA and ML-KEM in TypeScript",
+            "ZKNOX ETHDILITHIUM, the Solidity ML-DSA verifier",
+            "NIST ACVP test vectors for ML-DSA-44",
           ],
         },
       ],
@@ -395,7 +362,7 @@ export const findDocsChapter = (slug: string): DocsChapter | undefined =>
 export const docsHome = {
   eyebrow: "Documentation",
   title: "Build on post-quantum compute.",
-  lede: "How SHARD256 encrypts, verifies and settles GPU jobs for physical AI, and exactly where each layer stands on quantum readiness.",
+  lede: "How SHARDS256 encrypts, verifies and settles GPU jobs for physical AI, and exactly where each layer stands on quantum readiness.",
 } as const;
 
 /** Labels for the docs index page. */
@@ -403,7 +370,7 @@ export const docsIndexCopy = {
   marker: "Docs index",
   title: "Docs index.",
   tagline: "Every part of the protocol, written down.",
-  figure: { scene: "lattice" as AsciiSceneName, label: "Fig. 01", name: "Key lattice", from: "Plaintext", to: "Sealed", live: "Live" },
+  figure: { scene: "lattice" as AsciiSceneName, label: "Fig. 01", name: "Key lattice", from: "Plaintext", to: "Sealed", live: "Illustration" },
   introMarker: "Post-quantum / reference",
   all: "All",
   columns: { number: "No.", chapter: "Chapter", group: "Group", sections: "Sections" },
@@ -413,7 +380,7 @@ export const docsIndexCopy = {
   previous: "Previous",
   next: "Next",
   status: {
-    left: "Written against the SHARD256 brief",
+    left: "Written against the SHARDS256 brief",
     center: "Robinhood Chain + Bitcoin",
     right: "Pick a chapter on the left to read it here",
   },

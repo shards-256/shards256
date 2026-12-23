@@ -1,10 +1,23 @@
 {
-  "name": "@shard256/contracts",
+  "name": "@shards256/contracts",
   "version": "0.1.0",
   "private": true,
-  "description": "Robinhood Chain smart contracts for SHARD256",
+  "type": "module",
+  "description": "Robinhood Chain smart contracts for SHARDS256",
   "scripts": {
-    "build": "echo 'Contracts workspace scaffolded — add Foundry or Hardhat build here'",
-    "test": "echo 'Contracts workspace scaffolded — add contract tests here'"
+    "build": "forge build && node script/export-abi.ts",
+    "test": "forge test",
+    "fixtures": "node script/generate-epoch-fixture.ts",
+    "deploy:testnet": "node --env-file=../.env.testnet script/deploy.ts",
+    "deploy:mainnet": "node --env-file=../.env.mainnet script/deploy.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@openzeppelin/contracts": "5.6.1",
+    "@openzeppelin/contracts-upgradeable": "5.6.1",
+    "@shards256/config": "*",
+    "@shards256/crypto": "*",
+    "forge-std": "https://codeload.github.com/foundry-rs/forge-std/tar.gz/refs/tags/v1.18.0",
+    "viem": "^2.58.15"
   }
 }

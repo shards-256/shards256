@@ -83,7 +83,7 @@ export const infoSections: readonly InfoSectionDefinition[] = [
     navLabel: "SDK",
     eyebrow: "07 / sdk",
     title: "Two calls to private compute.",
-    lede: "The TypeScript and Python SDKs encrypt on the client and verify every receipt you get back.",
+    lede: "The TypeScript SDK encrypts on the client and verifies every receipt you get back.",
     commands: [COMMAND.sdk],
     figure: { scene: "helix", caption: "Encrypt, then verify" },
   },

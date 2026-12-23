@@ -1,21 +1,7 @@
-import { describeNodeAgent } from "./index.ts";
+import { loadEnv, nodeAgentEnvSchema } from "@shards256/config";
 
-const summary = describeNodeAgent({
-  operatorAddress: "0x0000000000000000000000000000000000000000",
-  poolId: process.env.POOL_ID ?? "unassigned",
-  supportedTemplates: ["general-inference"],
-  teeEnabled: process.env.TEE_ENABLED === "true",
-});
+loadEnv(nodeAgentEnvSchema, process.env, "node-agent");
 
-console.log(`[node-agent] started: ${summary}`);
-
-const keepAlive = setInterval(() => {
-  // Heartbeat loop placeholder
-}, 60_000);
-
-for (const signal of ["SIGINT", "SIGTERM"] as const) {
-  process.on(signal, () => {
-    clearInterval(keepAlive);
-    process.exit(0);
-  });
-}
+// A process that stays up without doing work would look like a running node.
+console.error("[node-agent] The configuration is valid, but this version cannot run jobs yet.");
+process.exit(1);

@@ -5,16 +5,23 @@ import { activeChain } from "@/config/network";
 export const shortAddress = (value: string): string => `${value.slice(0, 6)}...${value.slice(-4)}`;
 
 const DISPLAY_DIGITS = 6;
+/** Digits kept of an amount that is too small for DISPLAY_DIGITS, so that it never reads as zero. */
+const SMALL_AMOUNT_DIGITS = 3;
 
 /** Symbol of the chain's native currency, used for prices, payments and stake. */
 export const nativeSymbol = activeChain.nativeCurrency.symbol;
 
-/** Base-unit string to a readable native-currency amount, trimmed to a few decimals. */
-export const formatNative = (baseUnits: string): string => {
-  const [whole, fraction = ""] = formatUnits(BigInt(baseUnits), activeChain.nativeCurrency.decimals).split(".");
-  const trimmed = fraction.slice(0, DISPLAY_DIGITS).replace(/0+$/, "");
-  return `${whole}${trimmed ? `.${trimmed}` : ""} ${nativeSymbol}`;
+/** Base units to a readable amount, cut to a few decimals. */
+export const formatAmount = (baseUnits: bigint, decimals: number): string => {
+  const [whole, fraction = ""] = formatUnits(baseUnits, decimals).split(".");
+  const leadingZeros = fraction.search(/[1-9]/);
+  const digits = whole === "0" ? Math.max(DISPLAY_DIGITS, leadingZeros + SMALL_AMOUNT_DIGITS) : DISPLAY_DIGITS;
+  const trimmed = fraction.slice(0, digits).replace(/0+$/, "");
+  return `${whole}${trimmed ? `.${trimmed}` : ""}`;
 };
+
+export const formatNative = (baseUnits: string): string =>
+  `${formatAmount(BigInt(baseUnits), activeChain.nativeCurrency.decimals)} ${nativeSymbol}`;
 
 export const formatPercent = (ratio: number, digits = 1): string => `${(ratio * 100).toFixed(digits)}%`;
 

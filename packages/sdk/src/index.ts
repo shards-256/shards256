@@ -1,28 +1,23 @@
-import type { JobTemplateId, Receipt } from "@shard256/types";
-
 export {
-  deriveResultKey,
-  encryptBytesForNode,
+  exportResultKey,
+  generateEncryptionKeyPair,
+  hashManifest,
+  importResultKey,
   matchesRegisteredKey,
-  resultKeyMessage,
-  sha256Hex,
-  type EncryptedPayloadBytes,
-} from "@shard256/crypto";
-
-export type * from "@shard256/types";
-
-export const JOB_TEMPLATES: readonly JobTemplateId[] = [
-  "robot-sim",
-  "synthetic-data",
-  "vla-finetune",
-  "general-inference",
-];
-
-/**
- * Checks whether a job receipt satisfies all post-quantum, classical, Merkle epoch,
- * and Bitcoin anchoring invariants reported by the indexer.
- */
-export function isReceiptVerified(receipt: Receipt): boolean {
-  const { mldsaValid, ecdsaValid, inEpochRoot, anchored } = receipt.checks;
-  return mldsaValid && ecdsaValid && inEpochRoot && anchored;
-}
+  MIN_PASSPHRASE_LENGTH,
+  openPayload,
+  sealPayload,
+  type EncryptionKeyPair,
+} from "@shards256/crypto";
+export { JOB_TEMPLATE_IDS } from "@shards256/types";
+export type * from "@shards256/types";
+export { chainReceiptReader, type ChainReceiptOptions } from "./chain.ts";
+export { esploraAnchorReader } from "./esplora.ts";
+export {
+  verifyReceipt,
+  type AnchorTransaction,
+  type CheckResult,
+  type ReceiptReport,
+  type ReceiptSources,
+  type VerifyReceiptOptions,
+} from "./verify-receipt.ts";

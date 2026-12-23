@@ -1,92 +1,104 @@
-/** Shared domain types for SHARD256 across web, SDK, and off-chain services. */
+/** Shared domain types for SHARDS256 across web, SDK, and off-chain services. */
 
 export type Hex = `0x${string}`;
 
-export type JobTemplateId = "robot-sim" | "synthetic-data" | "vla-finetune" | "general-inference";
+export const JOB_TEMPLATE_IDS = ["robot-sim", "synthetic-data", "vla-finetune", "general-inference"] as const;
+export type JobTemplateId = (typeof JOB_TEMPLATE_IDS)[number];
+
+/** Seconds between two heartbeats of a node. The agent sends them, and the API turns them into uptime. */
+export const NODE_HEARTBEAT_SECONDS = 60;
 
 export interface PoolSummary {
   id: string;
   name: string;
   runeTicker: string;
-  template: string;
-  gpu: { model: string; count: number; vramGb: number };
+  template: JobTemplateId;
+  /** As the operator registered it onchain. */
+  gpuSpecs: string;
   region: string;
+  /** The operator's attested ML-DSA and ML-KEM keys are active: registered, and not suspended. */
   pqSecured: boolean;
-  uptimePct: number;
-  /** Revenue of the last settled epoch, in wei. */
-  epochRevenueWei: string;
-  /** Current curve price of one Rune unit, in wei. */
+  /** Null until the node has reported heartbeats. */
+  uptimePct: number | null;
+  /** Payments released from the newest epoch with a released job, in wei. Null when there is none. */
+  epochRevenueWei: string | null;
+  /** Current curve price of one whole Rune, in wei. */
   priceWei: string;
   /** Share of the curve that has been bought, 0 to 1. */
   curveProgress: number;
 }
 
 export interface CurvePoint {
+  /** Whole Runes sold. */
   supply: number;
   priceWei: string;
 }
 
 export interface EpochRecord {
   epoch: number;
+  /** Jobs of the pool that were settled with this epoch. */
   jobs: number;
+  /** Payments released from those jobs so far. */
   revenueWei: string;
-  settlementTx: Hex | null;
+  settlementTx: Hex;
   bitcoinAnchorTx: string | null;
 }
 
 export interface PoolDetail extends PoolSummary {
   curveAddress: Hex;
+  tokenAddress: Hex;
+  /** Rune ID on Bitcoin, as in `840000:1`. */
+  runeId: string;
+  /** Decimals of the Rune. */
+  divisibility: number;
+  feeBps: number;
   operator: {
     address: Hex;
-    mldsaKeyFingerprint: string;
-    mlkemKeyFingerprint: string;
+    /** SHA-256 of the node's ML-DSA-44 public key, as registered in OperatorRegistry. */
+    mldsaKeyHash: Hex;
     /** SHA-256 of the node's ML-KEM-768 + X25519 public key, as registered in OperatorRegistry. */
     mlkemKeyHash: Hex;
   };
-  /** The node's full hybrid ML-KEM-768 + X25519 public key, served off-chain. */
-  mlkemPublicKey: string;
+  /** The node's full hybrid ML-KEM-768 + X25519 public key, served off-chain. Null until the node has sent it. */
+  mlkemPublicKey: Hex | null;
   curve: readonly CurvePoint[];
   epochs: readonly EpochRecord[];
 }
 
 export type JobStage = "escrowed" | "running" | "receipt_signed" | "epoch_settled" | "anchored" | "failed";
 
+/** `refundable`: the job was declined or a dispute was won, and the client can take the payment back. */
+export type EscrowState = "held" | "settled" | "disputed" | "released" | "refundable" | "refunded";
+
 export interface JobStatus {
   jobId: string;
   poolId: string;
   stage: JobStage;
-  submitTx: Hex | null;
+  escrow: EscrowState;
+  /** Unix seconds. From then on the client can take back the payment of a job that was never settled. */
+  refundableAt: number;
+  submitTx: Hex;
   epoch: number | null;
   bitcoinAnchorTx: string | null;
-}
-
-export interface ReceiptCheck {
-  mldsaValid: boolean;
-  ecdsaValid: boolean;
-  inEpochRoot: boolean;
-  anchored: boolean;
 }
 
 export interface Receipt {
-  jobId: string;
-  poolId: string;
-  inputHash: string;
-  outputHash: string;
-  gpuSeconds: number;
-  attestationDigest: string;
-  epoch: number | null;
-  epochRoot: string | null;
+  signed: SignedReceipt;
+  /** Receipt root PQEpochVerifier accepted for the epoch. */
+  epochRoot: Hex | null;
   settlementTx: Hex | null;
-  bitcoinAnchorTx: string | null;
-  checks: ReceiptCheck;
 }
 
 export interface Position {
   poolId: string;
   poolName: string;
   runeTicker: string;
+  /** In the smallest unit. `divisibility` is the number of decimals. */
   balance: string;
+  divisibility: number;
   claimableWei: string;
+  /** Arguments of the claim. Null until an epoch with this holder's allocation is final. */
+  claim: { epoch: number; cumulativeWei: string; proof: MerkleProof } | null;
 }
 
 export type OperatorStage = "registered" | "pool_commit" | "pool_reveal" | "live" | "failed";
@@ -95,13 +107,184 @@ export interface OperatorStatus {
   address: Hex;
   stage: OperatorStage;
   poolId: string | null;
-  nodeOnline: boolean;
-  mldsaKeyFingerprint: string;
-  mlkemKeyFingerprint: string;
+  /** Suspended operators cannot take new work. */
+  suspended: boolean;
+  /** Null until the node has reported heartbeats. */
+  nodeOnline: boolean | null;
+  mldsaKeyHash: Hex;
+  mlkemKeyHash: Hex;
+  /** Everything that can still be slashed, including stake that is being withdrawn. */
   stakeWei: string;
   earnedWei: string;
   slashedWei: string;
   etchCommitTx: string | null;
   etchRevealTx: string | null;
   confirmations: number;
+}
+
+/** What a job input is encrypted for. A payload cannot be moved to another job, pool or client. */
+export interface InputBinding {
+  purpose: "input";
+  chainId: number;
+  jobMarket: Hex;
+  poolId: Hex;
+  template: JobTemplateId;
+  client: Hex;
+  /** Hybrid ML-KEM-768 + X25519 key the node encrypts the result to. */
+  resultPublicKey: Hex;
+}
+
+/** What a job result is encrypted for. */
+export interface ResultBinding {
+  purpose: "result";
+  chainId: number;
+  jobMarket: Hex;
+  jobId: Hex;
+}
+
+export type PayloadBinding = InputBinding | ResultBinding;
+
+/** Everything needed, besides the secret key, to decrypt a payload. Its hash is recorded on-chain or in the receipt. */
+export interface PayloadManifest {
+  version: 1;
+  binding: PayloadBinding;
+  recipientKeyHash: Hex;
+  /** Hybrid ML-KEM-768 + X25519 encapsulation. */
+  kemCiphertext: Hex;
+  plaintextBytes: number;
+  wrapIv: Hex;
+  /** AES-256 data key, encrypted under a key derived from the hybrid shared secret. */
+  wrappedKey: Hex;
+  ciphertextHash: Hex;
+}
+
+/** File the client keeps to open its results. The secret key inside is encrypted with a passphrase. */
+export interface ResultKeyBackup {
+  format: "shards256-result-key";
+  version: 1;
+  publicKey: Hex;
+  salt: Hex;
+  iv: Hex;
+  ciphertext: Hex;
+}
+
+export interface HybridSignature {
+  mldsa: Hex;
+  /** 65 bytes: r, s, v. */
+  ecdsa: Hex;
+}
+
+/** Fields a node signs after a job. Times are Unix seconds. */
+export interface ReceiptBody {
+  chainId: number;
+  jobMarket: Hex;
+  jobId: Hex;
+  poolId: Hex;
+  operator: Hex;
+  /** Manifest hash of the input, as recorded by JobMarket. */
+  inputHash: Hex;
+  /** Manifest hash of the encrypted result. */
+  outputHash: Hex;
+  /** SHA-256 of the attestation report that was registered with the node keys. */
+  attestationDigest: Hex;
+  gpuSeconds: number;
+  startedAt: number;
+  finishedAt: number;
+}
+
+/** What the protocol keys sign once per epoch. */
+export interface EpochBody {
+  chainId: number;
+  epochVerifier: Hex;
+  number: number;
+  /** Unix seconds. */
+  closedAt: number;
+  receiptRoot: Hex;
+  /** All zeros when the epoch has no holder allocations. */
+  allocationRoot: Hex;
+}
+
+/** Everything a holder ever earned in one pool. Cumulative, so one claim with the newest proof pays all earlier epochs. */
+export interface AllocationLeaf {
+  chainId: number;
+  revenueSplitter: Hex;
+  poolId: Hex;
+  holder: Hex;
+  cumulativeWei: string;
+}
+
+export interface MerkleProof {
+  leafIndex: number;
+  leafCount: number;
+  siblings: readonly Hex[];
+}
+
+/** A receipt with everything a client needs to verify it without trusting the API. */
+export interface SignedReceipt {
+  body: ReceiptBody;
+  signature: HybridSignature;
+  /** Full ML-DSA-44 public key. The verifier checks it against the hash in OperatorRegistry. */
+  mldsaPublicKey: Hex;
+  /** Null until the epoch closes. */
+  epoch: { number: number; proof: MerkleProof } | null;
+  bitcoinAnchorTx: string | null;
+}
+
+/** Protocol parameters, read from the contracts. Amounts are in wei and periods in seconds. */
+export interface ProtocolConfig {
+  chainId: number;
+  /** Block the values were read at. */
+  block: number;
+  contracts: {
+    operatorRegistry: Hex;
+    operatorStaking: Hex;
+    poolFactory: Hex;
+    jobMarket: Hex;
+    epochVerifier: Hex;
+    revenueSplitter: Hex;
+  };
+  /** True while the guardian has stopped new jobs, or epochs. */
+  jobsPaused: boolean;
+  epochsPaused: boolean;
+  revenue: { operatorBps: number; holderBps: number; treasuryBps: number };
+  jobs: {
+    minimumPaymentWei: string;
+    executionSeconds: number;
+    settlementSeconds: number;
+    disputeSeconds: number;
+    resolutionSeconds: number;
+  };
+  staking: { minimumWei: string; unbondingSeconds: number };
+  /** `accepted` counts the epochs whose signatures PQEpochVerifier has checked. */
+  epochs: { accepted: number; challengeSeconds: number };
+  pools: { feeBps: number; divisibility: number; supply: string; templates: readonly JobTemplateId[] };
+  bitcoin: { confirmations: number; anchoredEpochs: number };
+  maxUploadBytes: number;
+}
+
+/** What a node signs to prove who sends a request to the API. */
+export interface NodeRequest {
+  chainId: number;
+  /** Binds the signature to one deployment. */
+  operatorRegistry: Hex;
+  operator: Hex;
+  method: "GET" | "POST";
+  path: string;
+  /** Unix seconds. */
+  sentAt: number;
+  /** SHA-256 of the request body, also when it is empty. */
+  bodyHash: Hex;
+}
+
+/** An open job, as a node receives it. Times are Unix seconds. */
+export interface NodeJob {
+  jobId: Hex;
+  poolId: Hex;
+  client: Hex;
+  template: JobTemplateId;
+  payloadHash: Hex;
+  payloadUri: string;
+  submittedAt: number;
+  deadline: number;
+  started: boolean;
 }

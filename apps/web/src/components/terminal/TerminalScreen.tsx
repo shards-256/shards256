@@ -31,7 +31,7 @@ export function TerminalScreen() {
   switch (phase) {
     case "idle":
       return (
-        <button type="button" className={styles.bootTrigger} onClick={boot} aria-label="Boot the SHARD256 terminal">
+        <button type="button" className={styles.bootTrigger} onClick={boot} aria-label="Boot the SHARDS256 terminal">
           <AttractScreen />
         </button>
       );

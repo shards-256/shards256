@@ -1,0 +1,622 @@
+/*
+ * A single bordered sheet split into cells by hairlines: hero row, filter tabs, the chapter
+ * table with its preview, and a status bar. Cells share borders, so every line is 1px.
+ */
+.index {
+  border: 1px solid var(--color-line-strong);
+  /* See-through, so the squares behind the docs show in the frame; the reading panel stays solid. */
+  background: color-mix(in srgb, var(--color-bg) 78%, transparent);
+}
+
+.cell {
+  min-width: 0;
+  padding: var(--space-5);
+}
+
+.top {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 4fr) minmax(0, 3.4fr);
+  border-bottom: 1px solid var(--color-line-strong);
+}
+
+.top > .cell + .cell {
+  border-left: 1px solid var(--color-line-strong);
+}
+
+.meta {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: 0;
+  color: var(--color-ink-dim);
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.metaStrong {
+  color: var(--color-ink);
+}
+
+.hero {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: var(--space-6);
+  min-height: 19rem;
+}
+
+.title {
+  align-self: center;
+  margin: 0;
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: clamp(3rem, 1.2rem + 5vw, 6.2rem);
+  font-weight: 700;
+  letter-spacing: -0.05em;
+  line-height: 0.86;
+  text-transform: uppercase;
+}
+
+.tagline {
+  margin: 0;
+  color: var(--color-ink-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+.figure {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: var(--space-3);
+  margin: 0;
+  background:
+    linear-gradient(var(--color-line) 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(90deg, var(--color-line) 1px, transparent 1px) 0 0 / 24px 24px;
+}
+
+.art {
+  container-type: inline-size;
+  align-self: center;
+}
+
+.art pre {
+  color: var(--color-ink-muted);
+}
+
+.flow {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-ink);
+}
+
+.live {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.liveDot {
+  width: 6px;
+  height: 6px;
+  background: var(--color-success);
+  animation: blink 2.4s steps(2, jump-none) infinite;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+.intro {
+  display: grid;
+  align-content: start;
+  gap: var(--space-5);
+}
+
+.lede {
+  margin: 0;
+  color: var(--color-ink);
+  font-size: 1.05rem;
+  line-height: 1.45;
+}
+
+.groupList,
+.sectionList {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.groupButton {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0;
+  border: 0;
+  border-top: 1px solid var(--color-line);
+  background: none;
+  color: var(--color-ink);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.1em;
+  text-align: left;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.groupButton:hover {
+  color: var(--color-accent);
+}
+
+.number {
+  color: var(--color-ink-dim);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+/* Group filters: one row of equal cells, the pressed one inverted. */
+.filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  border-bottom: 1px solid var(--color-line-strong);
+}
+
+.filter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 3.25rem;
+  padding: 0 var(--space-5);
+  border: 0;
+  border-left: 1px solid var(--color-line-strong);
+  background: transparent;
+  color: var(--color-ink-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out);
+}
+
+.filter:first-child {
+  border-left: 0;
+}
+
+.filter:hover {
+  color: var(--color-ink);
+}
+
+.filter[aria-pressed="true"] {
+  background: var(--color-ink);
+  color: var(--color-bg);
+}
+
+.count {
+  opacity: 0.6;
+}
+
+/* Chapter tabs on the left, the chapter itself on the right. */
+.main {
+  display: grid;
+  grid-template-columns: minmax(0, 4.4fr) minmax(0, 7.6fr);
+}
+
+.listCell {
+  position: sticky;
+  top: var(--header-height);
+  align-self: start;
+  max-height: calc(100dvh - var(--header-height));
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.listHead,
+.row {
+  display: grid;
+  grid-template-columns: 2.25rem minmax(0, 1fr) 6.5rem 3.5rem;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 0 var(--space-5);
+}
+
+.listHead {
+  min-height: 2.75rem;
+  border-bottom: 1px solid var(--color-line-strong);
+  color: var(--color-ink-dim);
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.list {
+  display: grid;
+}
+
+.row {
+  position: relative;
+  width: 100%;
+  min-height: 3.6rem;
+  border: 0;
+  border-bottom: 1px solid var(--color-line);
+  background: transparent;
+  color: var(--color-ink-muted);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out);
+}
+
+.row::before {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 2px;
+  background: var(--color-accent);
+  content: "";
+  transform: scaleY(0);
+  transition: transform var(--duration-base) var(--ease-out);
+}
+
+.row:hover {
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
+
+.row[aria-selected="true"] {
+  background: var(--color-surface-raised);
+  color: var(--color-ink);
+}
+
+.row[aria-selected="true"]::before {
+  transform: scaleY(1);
+}
+
+.row:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+
+.rowTitle {
+  overflow: hidden;
+  font-size: 1.02rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mono {
+  color: var(--color-ink-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.end {
+  text-align: right;
+}
+
+.panel {
+  min-width: 0;
+  background: var(--color-bg);
+  border-left: 1px solid var(--color-line-strong);
+  scroll-margin-top: var(--header-height);
+}
+
+.panelBar {
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 var(--space-6);
+  border-bottom: 1px solid var(--color-line-strong);
+}
+
+.chapter {
+  animation: chapter-in 450ms var(--ease-out);
+}
+
+@keyframes chapter-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+.chapterHead {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 15rem);
+  gap: var(--space-6);
+  align-items: center;
+  padding: var(--space-8) var(--space-6);
+  border-bottom: 1px solid var(--color-line);
+}
+
+.chapterIntro {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.chapterTitle {
+  margin: 0;
+  color: var(--color-ink);
+  font-size: clamp(2.2rem, 1.2rem + 2.6vw, 3.6rem);
+  font-weight: 700;
+  letter-spacing: -0.05em;
+  line-height: 0.92;
+  text-transform: uppercase;
+}
+
+.chapterSummary {
+  margin: 0;
+  color: var(--color-ink-muted);
+  line-height: 1.55;
+}
+
+.chapterArt {
+  container-type: inline-size;
+  padding: var(--space-3);
+  border: 1px solid var(--color-line);
+  background:
+    linear-gradient(var(--color-line) 1px, transparent 1px) 0 0 / 16px 16px,
+    linear-gradient(90deg, var(--color-line) 1px, transparent 1px) 0 0 / 16px 16px;
+}
+
+.chapterArt pre {
+  color: var(--color-ink-muted);
+}
+
+.contents {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-5) var(--space-6);
+  border-bottom: 1px solid var(--color-line);
+}
+
+.contentsList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.contentsLink {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.25rem;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-line-strong);
+  color: var(--color-ink);
+  font-size: var(--text-sm);
+  text-decoration: none;
+  transition: border-color var(--duration-fast) var(--ease-out);
+}
+
+.contentsLink:hover {
+  border-color: var(--color-accent);
+}
+
+.section {
+  padding: var(--space-8) var(--space-6);
+  scroll-margin-top: var(--header-height);
+}
+
+.section + .section {
+  border-top: 1px solid var(--color-line);
+}
+
+.sectionTitle {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-4);
+  margin: 0 0 var(--space-5);
+  color: var(--color-ink);
+  font-size: 1.45rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.sectionNumber {
+  flex: none;
+  color: var(--color-accent);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: 400;
+  letter-spacing: 0.1em;
+}
+
+.pager {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-top: 1px solid var(--color-line-strong);
+}
+
+.pagerLink {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+  padding: var(--space-6);
+  border: 0;
+  background: transparent;
+  color: var(--color-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--duration-base) var(--ease-out);
+}
+
+.pagerLink:hover {
+  background: var(--color-surface-raised);
+}
+
+.pagerNext {
+  grid-column: 2;
+  justify-items: end;
+  border-left: 1px solid var(--color-line-strong);
+  text-align: right;
+}
+
+.pagerName {
+  font-size: clamp(1.2rem, 1rem + 1vw, 1.8rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.status {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-5);
+  border-top: 1px solid var(--color-line-strong);
+  color: var(--color-ink-dim);
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* Motion: the sheet assembles on load, rows cascade in on every filter change. */
+@keyframes lift {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@keyframes wipe {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .top > .cell:nth-child(2) {
+    animation: wipe 1000ms var(--ease-out) 150ms both;
+  }
+
+  .top > .cell:nth-child(3) {
+    animation: lift 800ms var(--ease-out) 300ms both;
+  }
+
+  .filters,
+  .status {
+    animation: lift 700ms var(--ease-out) 400ms both;
+  }
+
+  .row {
+    animation: lift 500ms var(--ease-out) both;
+    animation-delay: calc(150ms + var(--row, 0) * 45ms);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chapter {
+    animation: none;
+  }
+}
+
+@media (max-width: 1099px) {
+  .top {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .hero {
+    grid-column: 1 / -1;
+    min-height: 0;
+  }
+
+  .top > .figure {
+    border-top: 1px solid var(--color-line-strong);
+    border-left: 0;
+  }
+
+  .top > .intro {
+    border-top: 1px solid var(--color-line-strong);
+  }
+
+  .listHead,
+  .row {
+    grid-template-columns: 2.25rem minmax(0, 1fr) 3rem;
+  }
+
+  .wideOnly {
+    display: none;
+  }
+
+  .chapterHead {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .chapterArt {
+    width: min(100%, 18rem);
+  }
+}
+
+@media (max-width: 899px) {
+  .main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .listCell {
+    position: static;
+    max-height: none;
+  }
+
+  .panel {
+    border-top: 1px solid var(--color-line-strong);
+    border-left: 0;
+  }
+}
+
+@media (max-width: 639px) {
+  .top {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .top > .intro {
+    border-left: 0;
+  }
+
+  .filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .filter:nth-child(odd) {
+    border-left: 0;
+  }
+
+  .filter:nth-child(n + 3) {
+    border-top: 1px solid var(--color-line-strong);
+  }
+
+  .listHead,
+  .row,
+  .panelBar {
+    padding: 0 var(--space-4);
+  }
+
+  .chapterHead,
+  .contents,
+  .section {
+    padding-right: var(--space-4);
+    padding-left: var(--space-4);
+  }
+
+  .pagerLink {
+    padding: var(--space-5) var(--space-4);
+  }
+}

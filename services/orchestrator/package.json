@@ -1,15 +1,21 @@
 {
-  "name": "@shard256/orchestrator",
+  "name": "@shards256/orchestrator",
   "version": "0.1.0",
   "private": true,
   "type": "module",
   "dependencies": {
-    "@shard256/crypto": "*",
-    "@shard256/types": "*"
+    "@shards256/config": "*",
+    "@shards256/contracts-sdk": "*",
+    "@shards256/crypto": "*",
+    "@shards256/db": "*",
+    "@shards256/types": "*",
+    "viem": "^2.58.15"
   },
   "scripts": {
     "start": "node src/server.ts",
-    "dev": "node --watch src/server.ts",
+    "dev:testnet": "node --watch --env-file=../../.env.testnet src/server.ts",
+    "dev:mainnet": "node --watch --env-file=../../.env.mainnet src/server.ts",
+    "keys": "node src/generate-keys.ts",
     "typecheck": "tsc --noEmit"
   }
 }

@@ -24,5 +24,7 @@ export type ContentBlock =
   | { kind: "steps"; items: readonly string[] }
   | { kind: "pairs"; rows: readonly LabeledValue[] }
   | { kind: "table"; columns: readonly string[]; rows: ReadonlyArray<readonly string[]> }
-  | { kind: "status"; items: readonly StatusItem[] }
+  /** Read from the API when shown, so they cannot claim more than the contracts do. */
+  | { kind: "readiness" }
+  | { kind: "revenue" }
   | { kind: "code"; code: string };

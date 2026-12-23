@@ -1,5 +1,5 @@
 {
-  "name": "@shard256/sdk",
+  "name": "@shards256/sdk",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -10,10 +10,13 @@
     }
   },
   "dependencies": {
-    "@shard256/crypto": "*",
-    "@shard256/types": "*"
+    "@shards256/contracts-sdk": "*",
+    "@shards256/crypto": "*",
+    "@shards256/types": "*",
+    "viem": "^2.58.15"
   },
   "scripts": {
+    "test": "node --test test/*.test.ts",
     "typecheck": "tsc --noEmit"
   }
 }

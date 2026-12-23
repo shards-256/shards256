@@ -6,7 +6,7 @@ import styles from "./CrtMonitor.module.css";
 
 const VENT_COUNT = 6;
 
-/** A beige-era CRT drawn entirely in CSS, hosting the SHARD256 terminal. */
+/** A beige-era CRT drawn entirely in CSS, hosting the SHARDS256 terminal. */
 export function CrtMonitor() {
   return (
     <div className={styles.monitor}>

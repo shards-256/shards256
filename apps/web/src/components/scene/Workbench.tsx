@@ -14,7 +14,7 @@ export function Workbench() {
   const lightsOn = phase === "ready";
 
   return (
-    <section id={SECTION_IDS.workbench} className={styles.workbench} data-lights={lightsOn} aria-label="SHARD256 terminal">
+    <section id={SECTION_IDS.workbench} className={styles.workbench} data-lights={lightsOn} aria-label="SHARDS256 terminal">
       <div className={styles.stage}>
         <div className={styles.disks}>
           <DiskStack />

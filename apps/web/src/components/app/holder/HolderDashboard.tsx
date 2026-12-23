@@ -1,15 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import type { Address, Hex } from "viem";
+import { formatUnits, type Address, type Hex } from "viem";
 import { contractAddresses } from "@/config/network";
-import { docsChapterPath, poolPath, ROUTES } from "@/config/routes";
+import { poolPath, ROUTES } from "@/config/routes";
 import { holderCopy } from "@/content/apps";
 import { revenueNote } from "@/content/network";
-import { revenueSplitterAbi } from "@/lib/contracts/abis";
+import { revenueSplitterAbi } from "@shards256/contracts-sdk";
 import { useContractAction } from "@/lib/contracts/useContractAction";
 import { indexer } from "@/lib/indexer/client";
-import type { Position } from "@/lib/indexer/types";
+import type { Position } from "@shards256/types";
 import { useIndexer } from "@/lib/indexer/useIndexer";
 import { formatNative } from "@/lib/format";
 import { cn } from "@/lib/cn";
@@ -79,13 +79,6 @@ function HolderView({ address }: { address: Address }) {
           </div>
           <ExplorerLink address={address} label={holderCopy.viewOnExplorer} />
         </Panel>
-
-        <Panel title={holderCopy.smartAccount.title}>
-          <p className={controls.note}>{holderCopy.smartAccount.body}</p>
-          <Link href={`${docsChapterPath("pools-and-holders")}#smart-account`} className={cn(controls.button, controls.secondary)}>
-            {holderCopy.smartAccount.action}
-          </Link>
-        </Panel>
       </div>
     </div>
   );
@@ -94,7 +87,7 @@ function HolderView({ address }: { address: Address }) {
 function PositionRow({ position }: { position: Position }) {
   const claim = useContractAction();
   const splitter = contractAddresses.revenueSplitter;
-  const claimable = BigInt(position.claimableWei) > 0n;
+  const allocation = BigInt(position.claimableWei) > 0n ? position.claim : null;
   const busy = claim.state === "signing" || claim.state === "confirming";
 
   return (
@@ -105,16 +98,28 @@ function PositionRow({ position }: { position: Position }) {
         </Link>
         <span className={styles.ticker}>{position.runeTicker}</span>
       </td>
-      <td data-label={columns.balance} className={controls.numeric}>{position.balance}</td>
+      <td data-label={columns.balance} className={controls.numeric}>{formatUnits(BigInt(position.balance), position.divisibility)}</td>
       <td data-label={columns.claimable} className={controls.numeric}>{claim.state === "success" ? formatNative("0") : formatNative(position.claimableWei)}</td>
       <td data-wide className={controls.numeric}>
-        {splitter && (
+        {splitter && allocation && (
           <button
             type="button"
             className={cn(controls.button, controls.secondary)}
-            disabled={!claimable || busy || claim.state === "success"}
+            disabled={busy || claim.state === "success"}
             onClick={() =>
-              claim.writeContract({ address: splitter, abi: revenueSplitterAbi, functionName: "claim", args: [position.poolId as Hex] })
+              claim.writeContract({
+                address: splitter,
+                abi: revenueSplitterAbi,
+                functionName: "claim",
+                args: [
+                  BigInt(allocation.epoch),
+                  position.poolId as Hex,
+                  BigInt(allocation.cumulativeWei),
+                  BigInt(allocation.proof.leafIndex),
+                  BigInt(allocation.proof.leafCount),
+                  allocation.proof.siblings,
+                ],
+              })
             }
           >
             {busy ? holderCopy.claiming : holderCopy.claim}

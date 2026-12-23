@@ -10,7 +10,7 @@ import { useTerminal } from "./TerminalProvider";
 import styles from "./BootSequence.module.css";
 import toneStyles from "./tones.module.css";
 
-/** Prints the node's post-quantum boot log, then hands over to the console. */
+/** Prints the protocol facts one by one, then hands over to the console. */
 export function BootSequence() {
   const { completeBoot } = useTerminal();
   const reduceMotion = usePrefersReducedMotion();

@@ -1,9 +1,8 @@
 import { networkConfig } from "@/config/network";
-import type { JobStatus, OperatorStatus, PoolDetail, PoolSummary, Position, Receipt } from "./types";
+import type { JobStatus, OperatorStatus, PayloadManifest, PoolDetail, PoolSummary, Position, ProtocolConfig, Receipt } from "@shards256/types";
 
 /**
- * Result of an indexer read. "unavailable" covers both a missing indexer URL and a failed request,
- * so pages can show one honest message instead of an empty list that looks like real data.
+ * Result of an API read. "unavailable" means the request failed, so pages can show one honest message instead of an empty list that looks like real data.
  */
 export type IndexerResult<T> =
   | { status: "ok"; data: T }
@@ -13,11 +12,8 @@ export type IndexerResult<T> =
 const HTTP_NOT_FOUND = 404;
 
 async function read<T>(path: string): Promise<IndexerResult<T>> {
-  const baseUrl = networkConfig.apiUrl;
-  if (!baseUrl) return { status: "unavailable" };
-
   try {
-    const response = await fetch(`${baseUrl}${path}`, { cache: "no-store", headers: { accept: "application/json" } });
+    const response = await fetch(`${networkConfig.apiUrl}${path}`, { cache: "no-store", headers: { accept: "application/json" } });
     if (response.status === HTTP_NOT_FOUND) return { status: "not_found" };
     if (!response.ok) return { status: "unavailable" };
     return { status: "ok", data: (await response.json()) as T };
@@ -28,12 +24,13 @@ async function read<T>(path: string): Promise<IndexerResult<T>> {
 
 const segment = (value: string) => encodeURIComponent(value.trim());
 
-/** Uploads an encrypted job payload. The API only ever receives ciphertext. */
-async function uploadPayload(body: FormData): Promise<IndexerResult<{ uri: string }>> {
-  const baseUrl = networkConfig.apiUrl;
-  if (!baseUrl) return { status: "unavailable" };
+/** Uploads an encrypted job payload with its manifest. The API only ever receives ciphertext. */
+async function uploadPayload(ciphertext: Blob, manifest: PayloadManifest): Promise<IndexerResult<{ uri: string }>> {
+  const body = new FormData();
+  body.append("manifest", JSON.stringify(manifest));
+  body.append("ciphertext", ciphertext);
   try {
-    const response = await fetch(`${baseUrl}/uploads`, { method: "POST", body });
+    const response = await fetch(`${networkConfig.apiUrl}/uploads`, { method: "POST", body });
     return response.ok ? { status: "ok", data: (await response.json()) as { uri: string } } : { status: "unavailable" };
   } catch {
     return { status: "unavailable" };
@@ -42,6 +39,7 @@ async function uploadPayload(body: FormData): Promise<IndexerResult<{ uri: strin
 
 export const indexer = {
   uploadPayload,
+  config: () => read<ProtocolConfig>("/config"),
   pools: () => read<PoolSummary[]>("/pools"),
   pool: (id: string) => read<PoolDetail>(`/pools/${segment(id)}`),
   job: (jobId: string) => read<JobStatus>(`/jobs/${segment(jobId)}`),

@@ -8,13 +8,12 @@ import {
 } from "@rainbow-me/rainbowkit/wallets";
 import { createConfig, http, type CreateConnectorFn } from "wagmi";
 import { injected } from "wagmi/connectors";
-import { robinhood, robinhoodTestnet } from "viem/chains";
 import { networkConfig } from "@/config/network";
 import { siteConfig } from "@/config/site";
 
-const { chain, walletConnectProjectId } = networkConfig;
+const { chain, rpcUrl, walletConnectProjectId } = networkConfig;
 
-/** WalletConnect-backed wallets need a project id; without one, fall back to injected wallets only. */
+/** WalletConnect-backed wallets need a project id; without one, only injected wallets are offered. */
 const buildConnectors = (): CreateConnectorFn[] =>
   walletConnectProjectId
     ? connectorsForWallets(
@@ -29,7 +28,7 @@ const buildConnectors = (): CreateConnectorFn[] =>
 export const wagmiConfig = createConfig({
   chains: [chain],
   connectors: buildConnectors(),
-  transports: { [robinhood.id]: http(), [robinhoodTestnet.id]: http() },
+  transports: { [chain.id]: http(rpcUrl) },
   ssr: true,
 });
 

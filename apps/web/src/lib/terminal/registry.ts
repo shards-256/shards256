@@ -18,11 +18,10 @@ import {
   poolTemplates,
   pqSecuredBadge,
   revenueNote,
-  revenueSplit,
   sdkExample,
   slashingConditions,
 } from "@/content/network";
-import { readinessLayers, readinessPledge } from "@/content/transparency";
+import { readinessPledge } from "@/content/transparency";
 import { COMMAND, type CommandId } from "./command-ids";
 import type { ContentBlock } from "@/lib/content/blocks";
 import type { CommandGroupId, TerminalCommand } from "./types";
@@ -35,13 +34,13 @@ const contactBlocks = (): readonly ContentBlock[] =>
         { kind: "heading", text: "Reach the core team" },
         { kind: "pairs", rows: socialLinks.map(({ label, href }) => ({ label, value: href.replace(/^mailto:/, "") })) },
       ]
-    : [{ kind: "text", text: "Official channels are announced on the SHARD256 launch page.", tone: "muted" }];
+    : [{ kind: "text", text: "Official channels are announced on the SHARDS256 launch page.", tone: "muted" }];
 
 const commandList: readonly TerminalCommand[] = [
   {
     id: COMMAND.about,
     group: "protocol",
-    summary: "what SHARD256 is",
+    summary: "what SHARDS256 is",
     aliases: ["whoami"],
     effect: {
       type: "output",
@@ -125,7 +124,7 @@ const commandList: readonly TerminalCommand[] = [
     effect: {
       type: "output",
       blocks: [
-        { kind: "pairs", rows: revenueSplit },
+        { kind: "revenue" },
         { kind: "text", text: revenueNote, tone: "muted" },
       ],
     },
@@ -150,7 +149,7 @@ const commandList: readonly TerminalCommand[] = [
     effect: {
       type: "output",
       blocks: [
-        { kind: "status", items: readinessLayers },
+        { kind: "readiness" },
         { kind: "text", text: readinessPledge, tone: "muted" },
       ],
     },

@@ -1,5 +1,5 @@
 import { formatEther } from "viem";
-import type { CurvePoint } from "@/lib/indexer/types";
+import type { CurvePoint } from "@shards256/types";
 import { formatNative, formatNumber, formatPercent } from "@/lib/format";
 import styles from "./CurveChart.module.css";
 

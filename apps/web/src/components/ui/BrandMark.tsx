@@ -7,7 +7,7 @@ interface BrandMarkProps {
   className?: string;
 }
 
-/** SHARD256 logo mark paired with the site name. */
+/** SHARDS256 logo mark paired with the site name. */
 export function BrandMark({ className }: BrandMarkProps) {
   return (
     <span className={cn(styles.brand, className)}>

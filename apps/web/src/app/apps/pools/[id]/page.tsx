@@ -75,8 +75,8 @@ export default async function PoolPage({ params }: PageProps<"/apps/pools/[id]">
             items={[
               { label: poolCopy.stats.price, value: formatNative(pool.priceWei) },
               { label: poolCopy.stats.curve, value: formatPercent(pool.curveProgress, 0) },
-              { label: poolCopy.stats.uptime, value: formatPercent(pool.uptimePct / 100) },
-              { label: poolCopy.stats.revenue, value: formatNative(pool.epochRevenueWei) },
+              { label: poolCopy.stats.uptime, value: pool.uptimePct === null ? exploreCopy.notReported : formatPercent(pool.uptimePct / 100) },
+              { label: poolCopy.stats.revenue, value: pool.epochRevenueWei === null ? exploreCopy.noRevenue : formatNative(pool.epochRevenueWei) },
             ]}
           />
 
@@ -121,7 +121,7 @@ export default async function PoolPage({ params }: PageProps<"/apps/pools/[id]">
         </div>
 
         <div className={controls.stack}>
-          <TradePanel curveAddress={pool.curveAddress} priceWei={pool.priceWei} />
+          <TradePanel curve={pool.curveAddress} rune={pool.tokenAddress} divisibility={pool.divisibility} ticker={pool.runeTicker} />
 
           <Panel
             title={poolCopy.operatorTitle}
@@ -134,9 +134,7 @@ export default async function PoolPage({ params }: PageProps<"/apps/pools/[id]">
               </div>
               <div className={controls.pair}>
                 <dt>{poolCopy.operatorRows.gpu}</dt>
-                <dd>
-                  {pool.gpu.count}x {pool.gpu.model}, {pool.gpu.vramGb} GB
-                </dd>
+                <dd>{pool.gpuSpecs}</dd>
               </div>
               <div className={controls.pair}>
                 <dt>{poolCopy.operatorRows.region}</dt>
@@ -144,11 +142,11 @@ export default async function PoolPage({ params }: PageProps<"/apps/pools/[id]">
               </div>
               <div className={controls.pair}>
                 <dt>{poolCopy.operatorRows.mldsa}</dt>
-                <dd className={controls.mono}>{pool.operator.mldsaKeyFingerprint}</dd>
+                <dd className={controls.mono}>{pool.operator.mldsaKeyHash}</dd>
               </div>
               <div className={controls.pair}>
                 <dt>{poolCopy.operatorRows.mlkem}</dt>
-                <dd className={controls.mono}>{pool.operator.mlkemKeyFingerprint}</dd>
+                <dd className={controls.mono}>{pool.operator.mlkemKeyHash}</dd>
               </div>
             </dl>
             <ExplorerLink address={pool.operator.address} label={poolCopy.operatorRows.explorer} />

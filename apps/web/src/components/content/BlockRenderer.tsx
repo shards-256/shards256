@@ -1,5 +1,6 @@
 import type { ContentBlock, Tone } from "@/lib/content/blocks";
 import { cn } from "@/lib/cn";
+import { ReadinessBlock, RevenueBlock } from "./LiveBlocks";
 
 /** Class names a surface provides to style blocks; every surface uses the same markup. */
 export type BlockClassNames = Readonly<Record<string, string>>;
@@ -77,18 +78,11 @@ export function BlockRenderer({ block, classes, tones }: BlockRendererProps) {
         </div>
       );
 
-    case "status":
-      return (
-        <ul className={classes.status}>
-          {block.items.map((item) => (
-            <li key={item.label} className={classes.statusItem}>
-              <span className={classes.statusLabel}>{item.label}</span>
-              <span className={cn(classes.statusState, tone(item.tone))}>{item.state}</span>
-              <span className={classes.statusNote}>{item.note}</span>
-            </li>
-          ))}
-        </ul>
-      );
+    case "readiness":
+      return <ReadinessBlock classes={classes} tones={tones} />;
+
+    case "revenue":
+      return <RevenueBlock classes={classes} tones={tones} />;
 
     case "code":
       return (

@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { poolPath } from "@/config/routes";
 import { exploreCopy } from "@/content/apps";
 import { poolTemplates } from "@/content/network";
-import type { PoolSummary } from "@/lib/indexer/types";
+import type { PoolSummary } from "@shards256/types";
 import { formatNative, formatPercent } from "@/lib/format";
 import { cn } from "@/lib/cn";
 import { EmptyState } from "../EmptyState";
@@ -87,11 +87,13 @@ export function PoolTable({ pools }: { pools: readonly PoolSummary[] }) {
                     </Link>
                     {pool.pqSecured && <span className={cn(controls.badge, controls.badgeOk)}>{exploreCopy.pqBadge}</span>}
                   </td>
-                  <td data-label={columns.gpu}>
-                    {pool.gpu.count}x {pool.gpu.model}
+                  <td data-label={columns.gpu}>{pool.gpuSpecs}</td>
+                  <td data-label={columns.uptime} className={controls.numeric}>
+                    {pool.uptimePct === null ? exploreCopy.notReported : formatPercent(pool.uptimePct / 100)}
                   </td>
-                  <td data-label={columns.uptime} className={controls.numeric}>{formatPercent(pool.uptimePct / 100)}</td>
-                  <td data-label={columns.revenue} className={controls.numeric}>{formatNative(pool.epochRevenueWei)}</td>
+                  <td data-label={columns.revenue} className={controls.numeric}>
+                    {pool.epochRevenueWei === null ? exploreCopy.noRevenue : formatNative(pool.epochRevenueWei)}
+                  </td>
                   <td data-label={columns.price} className={controls.numeric}>{formatNative(pool.priceWei)}</td>
                   <td data-label={columns.curve} className={controls.numeric}>{formatPercent(pool.curveProgress, 0)}</td>
                 </tr>

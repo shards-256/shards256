@@ -13,4 +13,4 @@ export const MOTION = {
 } as const;
 
 /** MIME type used to carry a disk's command through native drag and drop. */
-export const DISK_DRAG_MIME = "application/x-shard256-disk";
+export const DISK_DRAG_MIME = "application/x-shards256-disk";

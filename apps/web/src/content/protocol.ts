@@ -1,7 +1,7 @@
 import type { LabeledValue } from "@/lib/content/blocks";
 
 export const aboutSummary =
-  "SHARD256 is a DePIN GPU network for physical AI workloads (robot simulation, synthetic data, VLA fine-tuning and inference), designed post-quantum from day one.";
+  "SHARDS256 is a DePIN GPU network for physical AI workloads (robot simulation, synthetic data, VLA fine-tuning and inference), designed post-quantum from day one.";
 
 export const aboutFacts: readonly LabeledValue[] = [
   { label: "chains", value: "Bitcoin (Runes) + Robinhood Chain" },
@@ -11,7 +11,7 @@ export const aboutFacts: readonly LabeledValue[] = [
 ];
 
 export const aboutThesis =
-  "Harvest now, decrypt later: factory video, warehouse maps and robot models keep their value for years. Attackers can record encrypted traffic today and open it once quantum computers arrive. SHARD256 seals it with post-quantum cryptography so it stays private long after.";
+  "Harvest now, decrypt later: factory video, warehouse maps and robot models keep their value for years. Attackers can record encrypted traffic today and open it once quantum computers arrive. SHARDS256 seals it with post-quantum cryptography so it stays private long after.";
 
 export const meaningOf256: readonly LabeledValue[] = [
   { label: "SHA-256", value: "The hash at the core of Bitcoin" },
@@ -19,16 +19,13 @@ export const meaningOf256: readonly LabeledValue[] = [
   { label: "AES-256", value: "Symmetric encryption that stays strong in the quantum era" },
 ];
 
-export const cryptoStackColumns = ["function", "classical", "shard256", "standard"] as const;
+export const cryptoStackColumns = ["function", "classical", "shards256", "standard"] as const;
 
 export const cryptoStackRows: ReadonlyArray<readonly string[]> = [
   ["Node signature / attestation", "ECDSA", "ML-DSA-44 + ECDSA", "FIPS 204"],
-  ["Wallet signature (smart account)", "ECDSA", "Falcon-512 / ML-DSA-44", "FN-DSA / FIPS 204"],
-  ["Long-term root of trust", "Multisig ECDSA", "SLH-DSA (SPHINCS+)", "FIPS 205"],
   ["Key exchange (job data)", "ECDH / X25519", "ML-KEM-768 + X25519", "FIPS 203"],
   ["Payload encryption", "AES-128", "AES-256-GCM", "-"],
-  ["Hash / commitment", "Keccak / SHA-256", "SHA-256 / SHA3-256", "-"],
-  ["ZK proof (privacy)", "Groth16", "STARK", "-"],
+  ["Hash / commitment", "Keccak / SHA-256", "SHA-256", "-"],
 ];
 
 export const hybridPrinciple =
@@ -46,7 +43,7 @@ export const jobFlowSteps: readonly string[] = [
 ];
 
 export const epochRationale =
-  "Verifying ML-DSA in Solidity costs roughly 0.85-1.2M gas per signature. One verification per epoch covers thousands of receipts.";
+  "Verifying one ML-DSA-44 signature in Solidity takes about 8.4M gas with the verifier we use. One verification per epoch covers every receipt in it.";
 
 export interface ArchitectureLayer {
   name: string;
@@ -66,10 +63,11 @@ export const architectureLayers: readonly ArchitectureLayer[] = [
   {
     name: "Robinhood Chain",
     components: [
-      "PoolFactory, BondingCurve, JobMarket and Escrow",
-      "OperatorRegistry (PQ public key hashes), Staking and Slashing",
-      "PQEpochVerifier, PQ Smart Account (ERC-4337) and PQ Vault",
-      "PrivacyPool (hash commitments + STARK proofs) and RevenueSplitter",
+      "PoolFactory, BondingCurve and EthTradeRouter",
+      "JobMarket, which holds the escrow, and RevenueSplitter",
+      "OperatorRegistry (PQ public key hashes) and OperatorStaking with slashing",
+      "PQEpochVerifier for ML-DSA + ECDSA epoch signatures",
+      "RuneReserveRegistry and BitcoinBridgeGateway",
     ],
   },
   {
@@ -78,7 +76,7 @@ export const architectureLayers: readonly ArchitectureLayer[] = [
       "Node Agent with ML-DSA + ML-KEM keypairs per node",
       "Orchestrator and TEE attestation service",
       "Encrypted storage (AES-256-GCM, keys wrapped with ML-KEM-768)",
-      "Client SDK (TypeScript + Python), indexer and web app",
+      "Client SDK (TypeScript), indexer, API and web app",
     ],
   },
 ];

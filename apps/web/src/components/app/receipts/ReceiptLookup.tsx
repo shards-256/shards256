@@ -5,7 +5,7 @@ import Link from "next/link";
 import { poolPath } from "@/config/routes";
 import { receiptsCopy } from "@/content/apps";
 import { indexer } from "@/lib/indexer/client";
-import type { Receipt, ReceiptCheck } from "@/lib/indexer/types";
+import type { Receipt } from "@shards256/types";
 import { useIndexer } from "@/lib/indexer/useIndexer";
 import { formatNumber, shortAddress } from "@/lib/format";
 import { cn } from "@/lib/cn";
@@ -14,16 +14,7 @@ import { DataState } from "../DataState";
 import { Panel } from "../Panel";
 import { TxLink } from "../TxLink";
 import controls from "../controls.module.css";
-import styles from "./ReceiptLookup.module.css";
-
-const CHECK_ORDER: ReadonlyArray<keyof ReceiptCheck> = ["mldsaValid", "ecdsaValid", "inEpochRoot", "anchored"];
-
-/** Settlement checks are pending, not failed, until the epoch settles. */
-const checkResult = (receipt: Receipt, check: keyof ReceiptCheck): "pass" | "fail" | "pending" => {
-  if (receipt.checks[check]) return "pass";
-  if ((check === "inEpochRoot" && receipt.epoch === null) || (check === "anchored" && !receipt.bitcoinAnchorTx)) return "pending";
-  return "fail";
-};
+import { ReceiptChecks } from "./ReceiptChecks";
 
 export function ReceiptLookup() {
   const [query, setQuery] = useState("");
@@ -72,7 +63,7 @@ export function ReceiptLookup() {
 
       {jobId &&
         (receipt.status === "ok" ? (
-          <ReceiptView receipt={receipt.data} />
+          <ReceiptView jobId={jobId} receipt={receipt.data} />
         ) : (
           <DataState status={receipt.status} notFound={receiptsCopy.notFound} />
         ))}
@@ -80,8 +71,9 @@ export function ReceiptLookup() {
   );
 }
 
-function ReceiptView({ receipt }: { receipt: Receipt }) {
+function ReceiptView({ jobId, receipt }: { jobId: string; receipt: Receipt }) {
   const { rows } = receiptsCopy;
+  const { body, epoch, bitcoinAnchorTx } = receipt.signed;
   return (
     <div className={controls.columns}>
       <Panel title={receiptsCopy.detailsTitle}>
@@ -89,21 +81,21 @@ function ReceiptView({ receipt }: { receipt: Receipt }) {
           <div className={controls.pair}>
             <dt>{rows.pool}</dt>
             <dd>
-              <Link href={poolPath(receipt.poolId)}>{shortAddress(receipt.poolId)}</Link>
+              <Link href={poolPath(body.poolId)}>{shortAddress(body.poolId)}</Link>
             </dd>
           </div>
           <div className={controls.pair}>
             <dt>{rows.epoch}</dt>
-            <dd>{receipt.epoch === null ? receiptsCopy.pending : formatNumber(receipt.epoch)}</dd>
+            <dd>{epoch === null ? receiptsCopy.pending : formatNumber(epoch.number)}</dd>
           </div>
           <div className={controls.pair}>
             <dt>{rows.gpuTime}</dt>
-            <dd>{formatNumber(receipt.gpuSeconds)} s</dd>
+            <dd>{formatNumber(body.gpuSeconds)} s</dd>
           </div>
           {(["inputHash", "outputHash", "attestationDigest"] as const).map((field) => (
             <div key={field} className={controls.pair}>
               <dt>{rows[field]}</dt>
-              <dd className={controls.mono}>{receipt[field]}</dd>
+              <dd className={controls.mono}>{body[field]}</dd>
             </div>
           ))}
           <div className={controls.pair}>
@@ -119,27 +111,13 @@ function ReceiptView({ receipt }: { receipt: Receipt }) {
           <div className={controls.pair}>
             <dt>{rows.anchor}</dt>
             <dd>
-              <TxLink hash={receipt.bitcoinAnchorTx} chain="bitcoin" />
+              <TxLink hash={bitcoinAnchorTx} chain="bitcoin" />
             </dd>
           </div>
         </dl>
       </Panel>
 
-      <Panel title={receiptsCopy.checksTitle}>
-        <ul className={styles.checks}>
-          {CHECK_ORDER.map((check) => {
-            const result = checkResult(receipt, check);
-            return (
-              <li key={check} className={styles.check}>
-                <span>{receiptsCopy.checks[check]}</span>
-                <span className={cn(controls.badge, result === "pass" && controls.badgeOk, result === "fail" && styles.fail)}>
-                  {receiptsCopy[result]}
-                </span>
-              </li>
-            );
-          })}
-        </ul>
-      </Panel>
+      <ReceiptChecks jobId={jobId} receipt={receipt.signed} />
     </div>
   );
 }

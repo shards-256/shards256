@@ -15,7 +15,7 @@ export interface AppPage {
   summary: string;
 }
 
-/** The web app pages named in the SHARD256 brief, in the brief's order. */
+/** The web app pages named in the SHARDS256 brief, in the brief's order. */
 export const appPages: readonly AppPage[] = [
   {
     id: "explore",
@@ -104,6 +104,8 @@ export const exploreCopy = {
   pqOnly: "PQ-Secured only",
   columns: { pool: "Pool", gpu: "GPU", uptime: "Uptime", revenue: "Revenue, last epoch", price: "Curve price", curve: "Sold" },
   pqBadge: "PQ-Secured",
+  notReported: "Not reported",
+  noRevenue: "None yet",
   empty: {
     title: "No pools yet",
     body: "GPU pools show up here as soon as the first verified operator opens one. Check back soon.",
@@ -132,18 +134,27 @@ export const tradeCopy = {
   title: "Trade",
   buy: "Buy",
   sell: "Sell",
-  amountLabel: { buy: (symbol: string) => `Amount (${symbol})`, sell: () => "Amount (Rune)" },
+  amountLabel: (symbol: string) => `Amount (${symbol})`,
+  balance: (amount: string, symbol: string) => `You have ${amount} ${symbol}`,
+  sellAll: "Sell all",
   slippageLabel: "Max slippage",
-  slippageOptions: [0.005, 0.01, 0.03],
-  privateLabel: "Buy privately",
-  privateHint: "Routes the purchase through the STARK privacy pool, so your address is not linked to the position.",
+  quote: { output: "You receive, about", minimum: "At least", fee: "Fee, included" },
+  quoting: "Asking the contract for a price",
   submit: { buy: "Buy", sell: "Sell" },
-  pending: "Approve in your wallet",
-  confirming: "Waiting for the network",
+  approve: (ticker: string) => `Allow selling ${ticker}`,
+  approveHint: "Selling takes two steps: first you allow this amount, then you sell it.",
   success: "Done. Your trade went through.",
-  rejected: "You declined in your wallet, so nothing was spent.",
-  failed: "The trade didn't go through, so nothing was spent. Please try again.",
-  viewTx: "View transaction",
+  errors: {
+    invalidAmount: "Enter an amount as a plain number.",
+    tooManyDecimals: (decimals: number) => `This amount can have at most ${decimals} decimals.`,
+    balance: "This is more than you have.",
+    tooLarge: "The curve cannot take a trade of this size. Try a smaller amount.",
+    noQuote: "The contract didn't give a price. Please try again in a moment.",
+  },
+  closed: {
+    paused: "Trading in this pool is paused.",
+    unbacked: "Trading is on hold until the Bitcoin reserve of this Rune is confirmed again.",
+  },
 } as const;
 
 export const submitCopy = {
@@ -158,6 +169,18 @@ export const submitCopy = {
   paymentLabel: (symbol: string) => `Payment (${symbol})`,
   paymentHint: "Your payment is held safely and only released after your job is finished and checked.",
   submit: "Encrypt and submit",
+  resultKey: {
+    label: "Result key",
+    hint: "Your results are locked to this key. Only the file you download and its passphrase can open them. We cannot recover either one.",
+    passphrase: (minLength: number) => `Passphrase, at least ${minLength} characters`,
+    repeat: "Repeat the passphrase",
+    mismatch: "The passphrases don't match.",
+    create: "Create and download key",
+    creating: "Creating the key",
+    failed: "The key couldn't be created in this browser. Please try again.",
+    confirm: "I saved the key file and the passphrase",
+    fileName: (publicKeyHash: string) => `shards256-result-key-${publicKeyHash.slice(2, 10)}.json`,
+  },
   encryptionBadge: "Encrypted with ML-KEM-768 + AES-256",
   trackerTitle: "Job status",
   trackerLabel: "Job progress",
@@ -166,7 +189,6 @@ export const submitCopy = {
   checkReceipt: "Check the receipt",
   steps: {
     verify: "Check the pool's security key",
-    resultKey: "Create your private result key (free)",
     encrypt: "Lock your file in this browser",
     upload: "Upload the locked file",
     escrow: "Pay into escrow (held until the job is done)",
@@ -178,7 +200,6 @@ export const submitCopy = {
   errors: {
     noKey: "This pool isn't ready to take jobs yet. Nothing was sent or paid. Please pick another pool.",
     keyMismatch: "We stopped to keep your data safe: this pool's security key doesn't match its official record. Nothing was sent or paid.",
-    keyDenied: "You declined the signature, so we stopped. Nothing was sent or paid. Try again when you're ready.",
     encrypt: "We couldn't lock your file in this browser. Nothing was uploaded. Please try again or use a smaller file.",
     upload: "Your file couldn't be uploaded. Nothing was paid. Check your connection and try again.",
     rejected: "You declined the payment in your wallet, so nothing was paid.",
@@ -200,17 +221,12 @@ export const holderCopy = {
   explore: "Explore pools",
   walletTitle: "Wallet",
   viewOnExplorer: "View on explorer",
-  smartAccount: {
-    title: "Upgrade to a PQ Smart Account",
-    body: "An ERC-4337 account that needs your ECDSA signature and a Falcon-512 or ML-DSA-44 signature on every transaction.",
-    action: "How the upgrade works",
-  },
 } as const;
 
 export const operatorCopy = {
   register: {
     title: "Register a node",
-    body: "Run the node agent first. It creates the node's ML-DSA-44, ML-KEM-768 and ECDSA keys inside the enclave and prints the values below. Registration is limited to whitelisted operators for now.",
+    body: "The node has an ML-DSA-44, an ML-KEM-768 and an ECDSA key. The SHARDS256 team approves these keys for your wallet before you can register them.",
     fields: {
       gpu: "GPU",
       gpuPlaceholder: "8x H100 80GB",
@@ -220,47 +236,77 @@ export const operatorCopy = {
       mldsaHash: "ML-DSA-44 key hash",
       mlkemHash: "ML-KEM-768 key hash",
       attestation: "Attestation report",
-      poolName: "Pool name",
-      runeTicker: "Rune ticker",
-      template: "Workload",
     },
-    hexHint: "Copy this from the node agent. It starts with 0x.",
+    hexHint: "Hex value of the node. It starts with 0x.",
+    submit: "Register node",
+    guide: "Operator guide",
+    notApproved: "The team hasn't approved any node keys for this wallet yet, so registration is still closed for it.",
+    otherKeys: "These are not the keys that the team approved for this wallet. Check each value again.",
+  },
+  stake: {
+    title: "Deposit your stake",
+    body: "The stake backs your node's work. Part of it can be slashed if the node breaks the rules.",
+    required: "Required stake",
+    bonded: "Already deposited",
+    unbonding: "Time to withdraw",
+    days: (days: number) => `${days} ${days === 1 ? "day" : "days"}`,
+    amount: (symbol: string) => `Amount (${symbol})`,
+    minimum: (amount: string) => `Deposit at least ${amount} to continue.`,
+    submit: "Deposit stake",
+  },
+  pool: {
+    title: "Request your pool",
+    body: "The team then etches the pool's Rune on Bitcoin. The pool opens once the whole Rune supply is confirmed in the reserve.",
+    fields: { poolName: "Pool name", runeTicker: "Rune ticker", template: "Workload" },
     tickerHint: "Letters only, 12 to 26 characters",
-    submit: "Register and launch pool",
-    agentGuide: "Node agent guide",
+    submit: "Request pool",
+    noTemplates: "No workload is open for new pools right now.",
+  },
+  suspended: {
+    title: "This operator is suspended",
+    body: "The node can't request a pool or take new jobs until the team lifts the suspension.",
   },
   trackerTitle: "Launch status",
   trackerLabel: "Pool launch progress",
   steps: {
-    register: "Register operator on Robinhood Chain",
-    createPool: "Create pool",
+    register: "Register node on Robinhood Chain",
+    stake: "Deposit stake",
+    createPool: "Request pool",
     commit: "Etch commit on Bitcoin",
     reveal: "Etch reveal on Bitcoin",
     live: "Pool is live",
   },
   confirmations: (count: number, required: number) => `${Math.min(count, required)} of ${required} confirmations`,
+  waitingForEtch: "Waiting for the team to start the etch",
+  launchFailed: "The etch did not succeed. You can request a new pool once this request is cancelled. Your stake stays deposited.",
   dashboard: {
     title: "Node",
     stats: { status: "Node", stake: "Stake", earned: "Earned", slashed: "Slashed" },
     online: "Online",
     offline: "Offline",
+    notReported: "Not reported",
     keysTitle: "Keys",
-    keys: { mldsa: "ML-DSA-44 fingerprint", mlkem: "ML-KEM-768 fingerprint" },
+    keys: { mldsa: "ML-DSA-44 key hash", mlkem: "ML-KEM-768 key hash" },
     rotate: "Rotate keys",
-    rotateHint: "Run the node agent with the rotate command. The new key hashes are registered in one transaction.",
+    rotateHint: "Key rotation opens with the node agent, which is still in development.",
     viewPool: "View pool",
   },
   errors: {
-    rejected: "You declined in your wallet, so nothing was registered. Submit again when you're ready.",
-    failed: "Something went wrong during the launch. Open the transaction to see what happened, then try again.",
-    invalidHex: "This should start with 0x followed by numbers and the letters a to f. Copy it again from the node agent.",
+    invalidHex: "This should start with 0x followed by numbers and the letters a to f. Copy it again.",
     invalidTicker: "Use 12 to 26 capital letters, A to Z, with no spaces.",
+    tooLong: "This is too long. Please shorten it.",
     required: "Please fill in this field.",
+    tickerTaken: "Another pool already uses this ticker.",
   },
 } as const;
 
-/** Bitcoin confirmations required before an etch step counts as done. */
-export const ETCH_CONFIRMATIONS = 6;
+export const actionCopy = {
+  pending: "Approve in your wallet",
+  confirming: "Waiting for the network",
+  rejected: "You declined in your wallet, so nothing was sent.",
+  failed: "The transaction didn't go through. Only the network fee may have been spent. Please try again.",
+  viewTx: "View transaction",
+} as const;
 
 export const receiptsCopy = {
   searchLabel: "Job id",
@@ -272,12 +318,23 @@ export const receiptsCopy = {
   },
   invalid: "A job ID starts with 0x followed by 64 numbers and letters a to f.",
   checksTitle: "Checks",
+  checksBody: "Your browser runs these checks. It reads the job, the node's keys and the epoch root from the contracts, and the anchor from Bitcoin.",
   checks: {
-    mldsaValid: "Node signature (ML-DSA-44)",
-    ecdsaValid: "Node signature (ECDSA)",
-    inEpochRoot: "In an epoch root verified by PQEpochVerifier",
-    anchored: "Anchored to Bitcoin",
+    job: "Matches the job in JobMarket",
+    mldsa: "Node signature (ML-DSA-44)",
+    ecdsa: "Node signature (ECDSA)",
+    epoch: "In an epoch root verified by PQEpochVerifier",
+    anchor: "Anchored to Bitcoin",
   },
+  summary: {
+    pass: "Every check passed.",
+    pending: "No check failed. Some steps are not finished yet.",
+    fail: "At least one check failed. Do not rely on this receipt.",
+  },
+  checking: "Checking",
+  unreadable: "The checks need the network and the Bitcoin explorer, and one of them didn't answer.",
+  retry: "Check again",
+  notDeployed: (network: string) => `The contracts are not deployed on ${network} yet, so this receipt can't be checked.`,
   pass: "Valid",
   fail: "Not valid",
   pending: "Pending",

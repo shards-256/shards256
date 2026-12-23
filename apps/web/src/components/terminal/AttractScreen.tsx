@@ -8,7 +8,7 @@ const CHART_HEIGHT = 48;
 /** Rounds SVG coordinates so server and client serialize identical attributes. */
 const round = (value: number): number => Math.round(value * 100) / 100;
 
-/** Deterministic decaying bars, so the chart is the same on every render. */
+/** Decorative decaying bars, the same on every render. They do not stand for data. */
 const barHeights = (count: number): number[] =>
   Array.from({ length: count }, (_, index) => 0.12 + 0.88 * Math.exp(-index / (count / 3.2)));
 

@@ -2,14 +2,14 @@
 
 import Link from "next/link";
 import { useId, useState, type FormEvent } from "react";
-import { parseEther, type Hex } from "viem";
-import { contractAddresses, explorerTxUrl } from "@/config/network";
+import { parseEther, type Address, type Hex } from "viem";
+import { contractAddresses, explorerTxUrl, networkConfig } from "@/config/network";
 import { appPagePath } from "@/config/routes";
 import { submitCopy } from "@/content/apps";
 import { poolTemplates } from "@/content/network";
 import { indexer } from "@/lib/indexer/client";
 import { completedThrough, stepStates, type StepState } from "@/lib/indexer/stages";
-import type { JobStage, PoolSummary } from "@/lib/indexer/types";
+import type { JobStage, JobTemplateId, PoolSummary } from "@shards256/types";
 import { useIndexer } from "@/lib/indexer/useIndexer";
 import { formatBytes, nativeSymbol } from "@/lib/format";
 import { cn } from "@/lib/cn";
@@ -19,13 +19,12 @@ import { Panel } from "../Panel";
 import { ProgressSteps, type ProgressStep } from "../ProgressSteps";
 import { WalletGate } from "../WalletGate";
 import controls from "../controls.module.css";
+import { ResultKeyField } from "./ResultKeyField";
 import styles from "./SubmitJob.module.css";
 import { useJobSubmission, type SubmitError, type SubmitPhase } from "./useJobSubmission";
 
 const JOB_POLL_MS = 15_000;
-/** Files are encrypted in memory, so very large uploads would stall or crash the tab. */
-const MAX_UPLOAD_BYTES = 512 * 1024 * 1024;
-const CLIENT_PHASES = ["verifying", "resultKey", "encrypting", "uploading", "escrow"] as const;
+const CLIENT_PHASES = ["verifying", "encrypting", "uploading", "escrow"] as const;
 type ClientPhase = (typeof CLIENT_PHASES)[number];
 /** Milestones the indexer reports after escrow; each one completes the matching step. */
 const NETWORK_STAGES = ["running", "receipt_signed", "epoch_settled", "anchored"] as const satisfies readonly JobStage[];
@@ -48,25 +47,28 @@ export function SubmitJob({ initialPoolId }: { initialPoolId?: string }) {
   if (!contractAddresses.jobMarket) return <ComingSoon />;
   if (pools.status !== "ok") return <DataState status={pools.status} />;
 
-  return <WalletGate>{() => <SubmitJobFlow pools={pools.data} initialPoolId={initialPoolId} />}</WalletGate>;
+  return <WalletGate>{(address) => <SubmitJobFlow client={address} pools={pools.data} initialPoolId={initialPoolId} />}</WalletGate>;
 }
 
-function SubmitJobFlow({ pools, initialPoolId }: { pools: readonly PoolSummary[]; initialPoolId?: string }) {
+function SubmitJobFlow({ client, pools, initialPoolId }: { client: Address; pools: readonly PoolSummary[]; initialPoolId?: string }) {
   const fileInputId = useId();
   const [poolId, setPoolId] = useState(pools.some((pool) => pool.id === initialPoolId) ? (initialPoolId ?? "") : "");
-  const [template, setTemplate] = useState(poolTemplates[0].label);
+  const [template, setTemplate] = useState<JobTemplateId>(poolTemplates[0].label);
   const [file, setFile] = useState<File | null>(null);
   const [payment, setPayment] = useState("");
+  const [resultPublicKey, setResultPublicKey] = useState<Hex | null>(null);
   const job = useJobSubmission();
 
   const paymentWei = parsePayment(payment);
-  const fileTooLarge = file !== null && file.size > MAX_UPLOAD_BYTES;
-  const canSubmit = Boolean(poolId && file && paymentWei && !fileTooLarge);
+  const fileTooLarge = file !== null && file.size > networkConfig.maxUploadBytes;
+  const canSubmit = Boolean(poolId && file && paymentWei && resultPublicKey && !fileTooLarge);
   const started = job.phase !== "idle";
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (canSubmit && file && paymentWei) void job.submit({ poolId: poolId as Hex, template, file, paymentWei });
+    if (canSubmit && file && paymentWei && resultPublicKey) {
+      void job.submit({ poolId: poolId as Hex, template, client, resultPublicKey, file, paymentWei });
+    }
   };
 
   return (
@@ -104,7 +106,7 @@ function SubmitJobFlow({ pools, initialPoolId }: { pools: readonly PoolSummary[]
               <label htmlFor={fileInputId} className={styles.dropzone}>
                 <span className={styles.fileName}>{file ? file.name : submitCopy.fileEmpty}</span>
                 <span className={cn(controls.hint, fileTooLarge && controls.error)}>
-                  {fileTooLarge ? submitCopy.fileTooLarge(formatBytes(MAX_UPLOAD_BYTES)) : file ? formatBytes(file.size) : submitCopy.fileHint}
+                  {fileTooLarge ? submitCopy.fileTooLarge(formatBytes(networkConfig.maxUploadBytes)) : file ? formatBytes(file.size) : submitCopy.fileHint}
                 </span>
               </label>
               <input id={fileInputId} type="file" className="sr-only" onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
@@ -122,6 +124,8 @@ function SubmitJobFlow({ pools, initialPoolId }: { pools: readonly PoolSummary[]
               />
               <span className={controls.hint}>{submitCopy.paymentHint}</span>
             </label>
+
+            <ResultKeyField onChange={setResultPublicKey} />
           </fieldset>
 
           {!started && (
@@ -157,7 +161,6 @@ function JobTracker({ job }: { job: ReturnType<typeof useJobSubmission> }) {
       state: client.verifying,
       detail: job.error === "noKey" || job.error === "keyMismatch" ? submitCopy.errors[job.error] : undefined,
     },
-    { id: "resultKey", label: submitCopy.steps.resultKey, state: client.resultKey, detail: job.error === "keyDenied" ? submitCopy.errors.keyDenied : undefined },
     { id: "encrypt", label: submitCopy.steps.encrypt, state: client.encrypting, detail: job.error === "encrypt" ? submitCopy.errors.encrypt : undefined },
     { id: "upload", label: submitCopy.steps.upload, state: client.uploading, detail: job.error === "upload" ? submitCopy.errors.upload : undefined },
     {
@@ -204,7 +207,6 @@ const shortLabel = (hash: string) => `${hash.slice(0, 10)}...`;
 const ERROR_PHASE: Record<SubmitError, ClientPhase> = {
   noKey: "verifying",
   keyMismatch: "verifying",
-  keyDenied: "resultKey",
   encrypt: "encrypting",
   upload: "uploading",
   rejected: "escrow",

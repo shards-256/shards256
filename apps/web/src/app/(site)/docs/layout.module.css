@@ -1,0 +1,17 @@
+.shell {
+  max-width: var(--layout-max);
+  margin: 0 auto;
+  padding: var(--space-8) var(--space-6) var(--space-20);
+}
+
+@media (max-width: 899px) {
+  .shell {
+    padding: var(--space-4) var(--space-4) var(--space-16);
+  }
+}
+
+@media (max-width: 479px) {
+  .shell {
+    padding: 0 0 var(--space-12);
+  }
+}

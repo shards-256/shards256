@@ -1,18 +1,21 @@
-# SHARD256 Web
+# SHARDS256 Web
 
-Landing site for SHARD256, a post-quantum private DePIN GPU network for physical AI.
+Landing site for SHARDS256, a post-quantum private DePIN GPU network for physical AI.
 Next.js 16 (App Router) + React 19 + TypeScript + CSS Modules. No UI library.
 
 ## Run
 
 ```bash
 npm install
-npm run dev        # http://localhost:3000
-npm run build && npm start
+npm run dev:testnet        # http://localhost:3000
+npm run build:testnet && npm run start:testnet
 npm run lint && npm run typecheck
 ```
 
-Copy `.env.example` to `.env.local` and fill in the site URL and official channels.
+Configuration comes from `.env.testnet` or `.env.mainnet` in the repository root (see the root README). `next.config.ts`
+reads only the keys in `WEB_ENV_KEYS`, validates them, and passes them to the app as one object (`src/config/web-config.ts`).
+Those values are visible in the browser, so a secret must never be added to that list.
+
 A channel only appears in the terminal's `contact` command when its variable is set.
 
 ## Pages
@@ -20,7 +23,7 @@ A channel only appears in the terminal's `contact` command when its variable is 
 - `/` hero, the CRT terminal, then every terminal topic as a scrolling section with a sticky section bar
 - `/apps` the web app, with wallet login (RainbowKit + wagmi on Robinhood Chain):
   - `/apps` Explore pools, `/apps/pools/[id]` pool detail with bonding curve, epochs and Buy / Sell
-  - `/apps/submit` Submit Job: node key checked against OperatorRegistry, result key derived from a free wallet signature, data encrypted in the browser (AES-256-GCM, key wrapped with hybrid ML-KEM-768 + X25519), paid into escrow and tracked to its Bitcoin anchor
+  - `/apps/submit` Submit Job: node key checked against OperatorRegistry, random result key saved by the user as a passphrase-encrypted file, data encrypted in the browser (AES-256-GCM, key wrapped with hybrid ML-KEM-768 + X25519), paid into escrow and tracked to its Bitcoin anchor
   - `/apps/receipts` Receipt Explorer: signatures, epoch Merkle root and Bitcoin anchor for one job
   - `/apps/operator` Operator Dashboard: register a whitelisted node, launch its pool (tracked through the Bitcoin etch), then stake, earnings, slashing and key rotation
   - `/apps/holder` Holder Dashboard: Runes held, claimable revenue, PQ Smart Account upgrade
@@ -67,13 +70,13 @@ commands. The power knob and `>_` button switch the monitor off and on.
 
 ## Wallet
 
-Set `NEXT_PUBLIC_NETWORK` to `mainnet` or `testnet` (Robinhood Chain). With `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID`
+`APP_ENV`, set by the `:testnet` and `:mainnet` scripts, selects the Robinhood Chain network. With `WALLETCONNECT_PROJECT_ID`
 set, the connect modal lists MetaMask, Rabby, Coinbase Wallet and WalletConnect; without it, only wallets
 injected by the browser (detected through EIP-6963) are offered.
 
-## SHARD256 API and contracts
+## SHARDS256 API and contracts
 
-The app reads from the SHARD256 API at `NEXT_PUBLIC_API_URL` (types in `src/lib/indexer/types.ts`):
+The app reads from the SHARDS256 API at `WEB_API_URL` (types in `packages/types`):
 
 | Method | Path | Returns |
 | --- | --- | --- |
@@ -83,10 +86,10 @@ The app reads from the SHARD256 API at `NEXT_PUBLIC_API_URL` (types in `src/lib/
 | GET | `/receipts/:jobId` | `Receipt` |
 | GET | `/positions/:address` | `Position[]` |
 | GET | `/operators/:address` | `OperatorStatus` |
-| POST | `/uploads` | `{ uri }` for an encrypted job payload (multipart: ciphertext, iv, kemCiphertext, wrappedKey, wrapIv, poolId, resultPublicKey) |
+| POST | `/uploads` | `{ uri }` for an encrypted job payload (multipart: `manifest` as JSON `PayloadManifest`, and `ciphertext`) |
 
 `PoolDetail.mlkemPublicKey` is the node's hybrid ML-KEM-768 + X25519 public key (1216 bytes, hex). The app refuses to
 encrypt unless its SHA-256 equals `PoolDetail.operator.mlkemKeyHash`, the hash registered in OperatorRegistry.
 
-Contract calls (`src/lib/contracts/abis.ts`) go to the addresses in `.env.example`. When the API or a contract
-address is missing, the page says the data or action is unavailable rather than showing empty results.
+Contract calls (ABIs from `packages/contracts-sdk`) go to the `CONTRACT_*_ADDRESS` values. When the API is unreachable or a contract
+address is not set, the page says the data or action is unavailable rather than showing empty results.

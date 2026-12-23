@@ -7,14 +7,13 @@ export interface BootLine {
   tone?: Tone;
 }
 
+/** Fixed protocol facts. Live status comes from the API, in the readiness command. */
 export const bootLines: readonly BootLine[] = [
-  { text: "Generating ML-DSA-44 node identity", status: "OK", tone: "success" },
-  { text: "Generating ML-KEM-768 encapsulation keys", status: "OK", tone: "success" },
-  { text: "Hybrid TLS 1.3 handshake, X25519MLKEM768", status: "OK", tone: "success" },
-  { text: "Wrapping TEE attestation with ML-DSA", status: "OK", tone: "success" },
-  { text: "Loading PQEpochVerifier", status: "OK", tone: "success" },
-  { text: "Syncing epoch Merkle root", status: "anchored", tone: "accent" },
-  { text: "Bitcoin layer: SHA-256 anchor via OP_RETURN", status: "PQ-ready", tone: "warning" },
+  { text: "Node signatures: ML-DSA-44 + ECDSA", status: "FIPS 204", tone: "accent" },
+  { text: "Job data keys: ML-KEM-768 + X25519", status: "FIPS 203", tone: "accent" },
+  { text: "Payloads: AES-256-GCM", status: "256-bit", tone: "accent" },
+  { text: "Epoch roots: SHA-256 Merkle tree", status: "256-bit", tone: "accent" },
+  { text: "Bitcoin: Schnorr/ECDSA wallets", status: "classical", tone: "warning" },
 ];
 
 export const bootSignOff = "// sealed for the post-quantum era.";
@@ -30,11 +29,11 @@ export interface DiskDefinition {
 
 export const disks: readonly DiskDefinition[] = [
   { command: COMMAND.about, title: "whoami", caption: "the network", tone: "slate" },
-  { command: COMMAND.stack, title: "PQ Stack", caption: "fips 203-205", tone: "amber" },
+  { command: COMMAND.stack, title: "PQ Stack", caption: "fips 203-204", tone: "amber" },
   { command: COMMAND.flow, title: "Job Flow", caption: "end to end", tone: "teal" },
   { command: COMMAND.pools, title: "Pools", caption: "runes + curves", tone: "violet" },
   { command: COMMAND.readiness, title: "Readiness", caption: "layer by layer", tone: "olive" },
-  { command: COMMAND.sdk, title: "Client SDK", caption: "ts + python", tone: "sky" },
+  { command: COMMAND.sdk, title: "Client SDK", caption: "typescript", tone: "sky" },
 ];
 
 export interface StickyNoteDefinition {
@@ -58,6 +57,7 @@ export const stickyNotes: readonly StickyNoteDefinition[] = [
   { text: "receipts verified once per epoch", x: 50, y: 100, rotate: 4, tone: "pink", command: COMMAND.flow },
 ];
 
+/** Ornament of the idle screen. It shows no data, so its label must not name a measurement. */
 export interface AttractChart {
   label: string;
   barCount: number;
@@ -65,8 +65,8 @@ export interface AttractChart {
 
 export const attractScreen = {
   charts: [
-    { label: "GPU LOAD", barCount: 18 },
-    { label: "EPOCH RECEIPTS", barCount: 22 },
+    { label: "SHA-256", barCount: 18 },
+    { label: "AES-256", barCount: 22 },
   ] satisfies readonly AttractChart[],
   callToAction: "PRESS ANY KEY",
   footer: ["ML-KEM-768", "AWAITING INPUT", "ML-DSA-44"],

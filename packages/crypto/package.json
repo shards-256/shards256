@@ -1,5 +1,5 @@
 {
-  "name": "@shard256/crypto",
+  "name": "@shards256/crypto",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -10,10 +10,13 @@
     }
   },
   "dependencies": {
+    "@noble/hashes": "^2.5.1",
     "@noble/post-quantum": "^0.8.1",
+    "@shards256/types": "*",
     "viem": "^2.58.15"
   },
   "scripts": {
+    "test": "node --test test/*.test.ts",
     "typecheck": "tsc --noEmit"
   }
 }

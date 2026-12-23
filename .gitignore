@@ -16,10 +16,10 @@ next-env.d.ts
 # Environment & secrets
 .env
 .env.*
-!.env.example
+!.env.*.example
 
 # Internal docs & AI agent configs
-docs/
+/docs/
 .claude/
 .cursor/
 .agent/

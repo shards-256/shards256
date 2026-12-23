@@ -6,7 +6,7 @@ export type IntroSegment =
   | { type: "command"; text: string; command: CommandId };
 
 export const introLead: readonly IntroSegment[] = [
-  { type: "brand", text: "SHARD256" },
+  { type: "brand", text: "SHARDS256" },
   { type: "text", text: ", a post-quantum private DePIN GPU network for physical AI. Every GPU pool launches as a " },
   { type: "command", text: "Rune on Bitcoin", command: COMMAND.pools },
   { type: "text", text: ", settles on " },

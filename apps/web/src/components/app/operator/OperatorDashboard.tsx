@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { poolPath } from "@/config/routes";
 import { operatorCopy } from "@/content/apps";
-import type { OperatorStatus } from "@/lib/indexer/types";
+import type { OperatorStatus } from "@shards256/types";
 import { formatNative } from "@/lib/format";
 import { cn } from "@/lib/cn";
 import { Panel } from "../Panel";
@@ -15,7 +15,7 @@ export function OperatorDashboard({ status }: { status: OperatorStatus }) {
     <div className={controls.stack}>
       <Stats
         items={[
-          { label: dashboard.stats.status, value: status.nodeOnline ? dashboard.online : dashboard.offline },
+          { label: dashboard.stats.status, value: status.nodeOnline === null ? dashboard.notReported : status.nodeOnline ? dashboard.online : dashboard.offline },
           { label: dashboard.stats.stake, value: formatNative(status.stakeWei) },
           { label: dashboard.stats.earned, value: formatNative(status.earnedWei) },
           { label: dashboard.stats.slashed, value: formatNative(status.slashedWei) },
@@ -25,7 +25,7 @@ export function OperatorDashboard({ status }: { status: OperatorStatus }) {
       <Panel
         title={dashboard.keysTitle}
         actions={
-          status.poolId ? (
+          status.poolId && status.stage === "live" ? (
             <Link href={poolPath(status.poolId)} className={cn(controls.button, controls.secondary)}>
               {dashboard.viewPool}
             </Link>
@@ -35,11 +35,11 @@ export function OperatorDashboard({ status }: { status: OperatorStatus }) {
         <dl className={controls.pairs}>
           <div className={controls.pair}>
             <dt>{dashboard.keys.mldsa}</dt>
-            <dd className={controls.mono}>{status.mldsaKeyFingerprint}</dd>
+            <dd className={controls.mono}>{status.mldsaKeyHash}</dd>
           </div>
           <div className={controls.pair}>
             <dt>{dashboard.keys.mlkem}</dt>
-            <dd className={controls.mono}>{status.mlkemKeyFingerprint}</dd>
+            <dd className={controls.mono}>{status.mlkemKeyHash}</dd>
           </div>
         </dl>
         <p className={controls.note}>
