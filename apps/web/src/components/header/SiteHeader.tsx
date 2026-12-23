@@ -4,10 +4,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useState } from "react";
 import { mainNavigation, ROUTES } from "@/config/routes";
-import { siteConfig } from "@/config/site";
 import { headerCopy } from "@/content/header";
 import { useTerminal } from "@/components/terminal/TerminalProvider";
 import { Icon } from "@/components/icons/Icon";
+import { BrandMark } from "@/components/ui/BrandMark";
 import { PillButton } from "@/components/ui/PillButton";
 import { PillLink } from "@/components/ui/PillLink";
 import { TerminalGlyph } from "@/components/ui/TerminalGlyph";
@@ -47,7 +47,7 @@ export function SiteHeader() {
     <header className={styles.header}>
       <div className={styles.inner}>
         <Link href={ROUTES.home} className={styles.brand}>
-          {siteConfig.name}
+          <BrandMark />
         </Link>
 
         <nav aria-label="Main" className={styles.nav}>

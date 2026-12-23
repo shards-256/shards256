@@ -6,6 +6,7 @@ import { appPages } from "@/content/apps";
 import { docsChapters } from "@/content/docs";
 import { infoSections } from "@/content/sections";
 import { Icon, type IconName } from "@/components/icons/Icon";
+import { BrandMark } from "@/components/ui/BrandMark";
 import styles from "./SiteFooter.module.css";
 
 const FOOTER_LINKS_PER_COLUMN = 5;
@@ -39,7 +40,7 @@ export function SiteFooter() {
       <div className={styles.inner}>
         <div className={styles.brandBlock}>
           <Link href={ROUTES.home} className={styles.brand}>
-            {siteConfig.name}
+            <BrandMark />
           </Link>
           <p className={styles.tagline}>{siteConfig.description}</p>
           <Link href={ROUTES.apps} className={styles.cta}>

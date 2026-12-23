@@ -4,8 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { appPagePath, ROUTES } from "@/config/routes";
 import { networkConfig } from "@/config/network";
-import { siteConfig } from "@/config/site";
 import { appPages, appShellCopy } from "@/content/apps";
+import { BrandMark } from "@/components/ui/BrandMark";
 import { ConnectWalletButton } from "@/components/wallet/ConnectWalletButton";
 import { cn } from "@/lib/cn";
 import styles from "./AppHeader.module.css";
@@ -24,7 +24,7 @@ export function AppHeader() {
     <header className={styles.header}>
       <div className={styles.bar}>
         <Link href={ROUTES.home} className={styles.brand} aria-label={appShellCopy.backToSite}>
-          {siteConfig.name}
+          <BrandMark />
         </Link>
 
         <nav aria-label="App" className={styles.nav}>

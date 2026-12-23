@@ -1,6 +1,9 @@
 # Dependencies & build outputs
 node_modules/
 .next/
+.open-next/
+.wrangler/
+.railway/
 .turbo/
 .vercel/
 dist/
