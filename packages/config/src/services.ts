@@ -90,6 +90,39 @@ export const orchestratorEnvSchema = z
     PROTOCOL_ECDSA_PRIVATE_KEY: bytes32Field,
     /** SECRET. Key of SLASHER_ADDRESS. It proposes slashes, so it needs ETH for gas too. */
     SLASHER_PRIVATE_KEY: bytes32Field,
+    /** SECRET, testnet only. Key of OPERATOR_APPROVER_ADDRESS, which approves node keys without a review there. Needs ETH for gas. */
+    OPERATOR_APPROVER_PRIVATE_KEY: bytes32Field.optional(),
+  })
+  .superRefine(checkNetwork)
+  .superRefine(({ APP_ENV, OPERATOR_APPROVER_PRIVATE_KEY }, context) => {
+    if ((APP_ENV === "testnet") === (OPERATOR_APPROVER_PRIVATE_KEY !== undefined)) return;
+    const message = APP_ENV === "testnet" ? "is required" : "must be empty on mainnet, where every approval needs a review";
+    context.addIssue({ code: "custom", path: ["OPERATOR_APPROVER_PRIVATE_KEY"], message });
+  })
+  .superRefine(checkDatabase);
+
+export const bitcoinWorkerEnvSchema = z
+  .object({
+    ...networkFields,
+    ...databaseFields,
+    BITCOIN_WORKER_PORT: portField,
+    CHAIN_RPC_URL: urlField,
+    CONTRACT_POOL_FACTORY_ADDRESS: addressField,
+    BITCOIN_CONFIRMATIONS: integerField,
+    /** SECRET. JSON-RPC of a Bitcoin Core node with -txindex. The URL of a hosted node holds its API key. */
+    BITCOIN_RPC_URL: urlField,
+    /** UniSat Open API of BITCOIN_NETWORK. It indexes the Runes. */
+    UNISAT_API_URL: urlField,
+    /** SECRET. */
+    UNISAT_API_KEY: z.string(),
+    /** SECRET. Pays the Bitcoin fees and never holds Runes. */
+    BITCOIN_FEE_PRIVATE_KEY: bytes32Field,
+    /** Address that receives every Rune supply. Its keys are held by the custody signers, never by a service. */
+    BITCOIN_CUSTODY_ADDRESS: z.string(),
+    /** SECRET. Key of RESERVE_ATTESTOR_ADDRESS. The account needs ETH for gas. */
+    RESERVE_ATTESTOR_PRIVATE_KEY: bytes32Field,
+    /** SECRET. Key of POOL_ACTIVATOR_ADDRESS. The account needs ETH for gas. */
+    POOL_ACTIVATOR_PRIVATE_KEY: bytes32Field,
   })
   .superRefine(checkNetwork)
   .superRefine(checkDatabase);
@@ -129,5 +162,6 @@ export type DatabaseEnv = Pick<z.output<typeof databaseEnvSchema>, keyof typeof 
 export type ApiEnv = z.output<typeof apiEnvSchema>;
 export type IndexerEnv = z.output<typeof indexerEnvSchema>;
 export type OrchestratorEnv = z.output<typeof orchestratorEnvSchema>;
+export type BitcoinWorkerEnv = z.output<typeof bitcoinWorkerEnvSchema>;
 export type NodeKeysEnv = z.output<typeof nodeKeysEnvSchema>;
 export type NodeAgentEnv = z.output<typeof nodeAgentEnvSchema>;

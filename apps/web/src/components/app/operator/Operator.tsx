@@ -1,7 +1,7 @@
 "use client";
 
 import type { Address } from "viem";
-import { contractAddresses } from "@/config/network";
+import { contractAddresses, networkConfig } from "@/config/network";
 import { operatorCopy } from "@/content/apps";
 import { indexer } from "@/lib/indexer/client";
 import { useIndexer } from "@/lib/indexer/useIndexer";
@@ -47,7 +47,7 @@ function OperatorView({ address, contracts }: { address: Address; contracts: Ope
   const completed = completedStep(state);
 
   const step = !state.registered ? (
-    <RegisterForm registry={contracts.registry} approvedKeySet={state.approvedKeySet} />
+    <RegisterForm account={address} registry={contracts.registry} approvedKeySet={state.approvedKeySet} />
   ) : !state.active ? (
     <Panel title={operatorCopy.suspended.title}>
       <p className={controls.note}>{operatorCopy.suspended.body}</p>
@@ -58,9 +58,9 @@ function OperatorView({ address, contracts }: { address: Address; contracts: Ope
     <PoolForm factory={contracts.factory} templates={state.templates} />
   );
 
-  // An approval for a registered operator can only be for new keys.
-  const rotation = state.registered && state.approvedKeySet && (
-    <RegisterForm registry={contracts.registry} approvedKeySet={state.approvedKeySet} rotation />
+  // An approval for a registered operator can only be for new keys. On testnet the operator asks for it here.
+  const rotation = state.registered && (state.approvedKeySet || (live && networkConfig.selfServiceApproval)) && (
+    <RegisterForm account={address} registry={contracts.registry} approvedKeySet={state.approvedKeySet} rotation />
   );
 
   const cases = slashes.status === "ok" ? slashes.data : [];
@@ -73,8 +73,8 @@ function OperatorView({ address, contracts }: { address: Address; contracts: Ope
       <div className={controls.stack}>
         {urgent}
         {step}
-        {rotation}
         <OperatorDashboard status={record} />
+        {rotation}
         {closed}
       </div>
     );

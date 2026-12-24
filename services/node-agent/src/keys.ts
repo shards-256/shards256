@@ -2,7 +2,7 @@
  * Creates and shows the keys of a node. Run it on the node itself: the secrets never leave the keystore file.
  *
  *   npm run keys:testnet -- init           creates the keystore
- *   npm run keys:testnet -- register-info  writes the file for the approver and prints the values for the website
+ *   npm run keys:testnet -- register-info  writes the registration file and prints its values
  *   npm run keys:testnet -- rotate         adds new keys, which need a new approval
  *
  * With a TEE, register-info also needs --attestation <file>, the report of the enclave.
@@ -55,10 +55,14 @@ async function registerInfo(env: NodeKeysEnv, path: string, attestationFile: str
   const file = join(dirname(path), `registration-${keySetHash.slice(2, 10)}.json`);
   await writeFile(file, `${JSON.stringify(registration, null, 2)}\n`);
 
-  console.log(`Send this file to the SHARDS256 team for approval. It holds no secrets:
+  const approval =
+    env.APP_ENV === "testnet" && !env.NODE_AGENT_TEE_ENABLED
+      ? "Choose this file on the Operator page to have the keys approved. It holds no secrets:"
+      : "Send this file to the SHARDS256 team for approval. It holds no secrets:";
+  console.log(`${approval}
 ${file}
 
-After the approval, enter these values on the Operator page with the wallet ${env.NODE_AGENT_OPERATOR_ADDRESS}.
+After the approval, register these values on the Operator page with the wallet ${env.NODE_AGENT_OPERATOR_ADDRESS}. The page reads them from the file.
 
 GPU
 ${gpu}

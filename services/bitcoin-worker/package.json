@@ -1,0 +1,23 @@
+{
+  "name": "@shards256/bitcoin-worker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@scure/btc-signer": "^2.5.0",
+    "@shards256/config": "*",
+    "@shards256/contracts-sdk": "*",
+    "@shards256/crypto": "*",
+    "@shards256/db": "*",
+    "@shards256/types": "*",
+    "viem": "^2.58.15",
+    "zod": "^4.6.7"
+  },
+  "scripts": {
+    "start": "node src/server.ts",
+    "start:testnet": "node --env-file=../../.env.testnet src/server.ts",
+    "start:mainnet": "node --env-file=../../.env.mainnet src/server.ts",
+    "keys": "node src/keys.ts",
+    "typecheck": "tsc --noEmit"
+  }
+}

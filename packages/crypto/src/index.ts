@@ -1,4 +1,5 @@
 export { decodeAnchor, encodeAnchor, readOpReturn, type EpochAnchor } from "./anchor.ts";
+export { approvalMessage } from "./approval-message.ts";
 export { equalHex, sha256Hex } from "./bytes.ts";
 export { hashAllocation, hashEpoch } from "./epoch.ts";
 export { hashManifest, matchesRegisteredKey } from "./manifest.ts";

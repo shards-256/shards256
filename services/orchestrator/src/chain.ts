@@ -79,6 +79,10 @@ export function connectChain(options: ChainOptions) {
     },
     nodeKeys: (operator: Hex, at: number) => client.readContract({ ...registry, functionName: "keysAt", args: [operator, BigInt(at)] }),
 
+    approvedKeySet: (operator: Hex) => client.readContract({ ...registry, functionName: "approvedKeySet", args: [operator] }),
+    approveKeySet: (operator: Hex, keySetHash: Hex, approverKey: Hex) =>
+      send({ ...registry, functionName: "approveKeySet", args: [operator, keySetHash] }, privateKeyToAccount(approverKey)),
+
     epochSigner: async () => (await client.readContract({ ...verifier, functionName: "signer" })).ecdsaSigner,
     nextEpoch: async () => Number(await client.readContract({ ...verifier, functionName: "nextEpoch" })),
     challengeSeconds: () => client.readContract({ ...verifier, functionName: "challengePeriod" }),

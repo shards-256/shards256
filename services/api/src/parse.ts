@@ -11,6 +11,12 @@ export const hexOf = (bytes: number) =>
     .regex(new RegExp(`^0x[\\da-fA-F]{${bytes * 2}}$`), { error: `must be ${bytes} bytes as 0x hex` })
     .transform((value) => value.toLowerCase() as Hex);
 
+/** Signatures of smart accounts are longer than the 65 bytes of a normal wallet. */
+export const walletSignature = z
+  .string()
+  .regex(/^0x([\da-f]{2}){65,4096}$/i, { error: "must be a wallet signature" })
+  .transform((value) => value as Hex);
+
 export function parse<Schema extends z.ZodType>(schema: Schema, value: unknown): z.output<Schema> {
   const result = schema.safeParse(value);
   if (result.success) return result.data;

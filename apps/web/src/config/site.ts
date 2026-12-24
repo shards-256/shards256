@@ -24,7 +24,7 @@ export const siteConfig = {
     cliVersion: "1.0",
     tagline: "post-quantum secured compute",
   },
-  prompt: { user: "shard", host: "node", cwd: "~" },
+  prompt: { user: "shards256", host: "node", cwd: "~" },
 } as const;
 
 export type SocialLinkId = "x" | "github" | "docs" | "email";

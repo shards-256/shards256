@@ -47,7 +47,7 @@ export interface StickyNoteDefinition {
 }
 
 export const stickyNotes: readonly StickyNoteDefinition[] = [
-  { text: "welcome to the shard.", x: -9, y: 4, rotate: -6, tone: "yellow" },
+  { text: "welcome to shards256.", x: -9, y: 4, rotate: -6, tone: "yellow" },
   { text: "tip: drag a disk into the drive", x: 2, y: 101, rotate: 4, tone: "yellow" },
   { text: "every receipt is signed twice", x: 74, y: 102, rotate: -3, tone: "lilac", command: COMMAND.stack },
   { text: "harvest now, decrypt later? not here.", x: 96, y: 6, rotate: 5, tone: "pink", command: COMMAND.about },

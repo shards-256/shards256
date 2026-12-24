@@ -230,7 +230,7 @@ export const holderCopy = {
 export const operatorCopy = {
   register: {
     title: "Register a node",
-    body: "The node has an ML-DSA-44, an ML-KEM-768 and an ECDSA key. The SHARDS256 team approves these keys for your wallet before you can register them.",
+    body: "The node has an ML-DSA-44, an ML-KEM-768 and an ECDSA key. They have to be approved for your wallet before you can register them.",
     fields: {
       gpu: "GPU",
       gpuPlaceholder: "8x H100 80GB",
@@ -245,11 +245,27 @@ export const operatorCopy = {
     submit: "Register node",
     guide: "Operator guide",
     notApproved: "The team hasn't approved any node keys for this wallet yet, so registration is still closed for it. Run register-info on your node and send the file to the team.",
-    otherKeys: "These are not the keys that the team approved for this wallet. Check each value again.",
+    otherKeys: "These are not the keys that were approved for this wallet. Check each value again.",
+    file: {
+      label: "Registration file",
+      choose: "Choose file",
+      hint: "register-info writes this file on your node. It holds no secrets.",
+      loaded: "Keys filled in from the file",
+      invalidFile: "This is not a registration file. Choose the one that register-info wrote.",
+      otherWallet: "This file was made for another wallet. Connect that wallet, or run register-info again with this one.",
+    },
+  },
+  approval: {
+    submit: "Request approval",
+    signing: "Confirm in your wallet",
+    hint: "On testnet any wallet can run a node. Sign a message to have these keys approved. It costs nothing.",
+    requested: "Requested. The approval is a transaction on Robinhood Chain, and the next step opens here once it is confirmed.",
+    rejected: "The signature was cancelled. Nothing was sent.",
+    failed: "The request did not go through. Check that the file comes from a testnet node without a TEE, then try again.",
   },
   rotate: {
     title: "Replace your node keys",
-    body: "The team approved new keys for your wallet. Receipts that were signed with the old keys stay valid.",
+    body: "New keys need an approval for your wallet first. Receipts that were signed with the old keys stay valid.",
     submit: "Replace keys",
   },
   stake: {
@@ -265,7 +281,7 @@ export const operatorCopy = {
   },
   pool: {
     title: "Request your pool",
-    body: "The team then etches the pool's Rune on Bitcoin. The pool opens once the whole Rune supply is confirmed in the reserve.",
+    body: "The pool's Rune is then etched on Bitcoin. The pool opens once the whole Rune supply is confirmed in the reserve.",
     fields: { poolName: "Pool name", runeTicker: "Rune ticker", template: "Workload" },
     tickerHint: "Letters only, 12 to 26 characters",
     submit: "Request pool",
@@ -286,7 +302,7 @@ export const operatorCopy = {
     live: "Pool is live",
   },
   confirmations: (count: number, required: number) => `${Math.min(count, required)} of ${required} confirmations`,
-  waitingForEtch: "Waiting for the team to start the etch",
+  waitingForEtch: "Waiting for the etch to start",
   launchFailed: "The etch did not succeed. You can request a new pool once this request is cancelled. Your stake stays deposited.",
   dashboard: {
     title: "Node",
@@ -297,7 +313,7 @@ export const operatorCopy = {
     keysTitle: "Keys",
     keys: { mldsa: "ML-DSA-44 key hash", mlkem: "ML-KEM-768 key hash" },
     rotate: "Rotate keys",
-    rotateHint: "Run rotate and then register-info on the node, and send the new file to the team. The form appears here once the keys are approved.",
+    rotateHint: "Run rotate and then register-info on the node. The new keys need an approval, just like the first ones.",
     viewPool: "View pool",
   },
   slashes: {

@@ -1,49 +1,51 @@
 # SHARDS256
 
-Post-quantum private DePIN GPU network for physical AI, anchored to Bitcoin (Runes) and settled on Robinhood Chain.
+**A post-quantum private GPU network for physical AI.**
 
-## Monorepo Structure
+SHARDS256 is a DePIN GPU network for physical AI workloads: robot simulation, synthetic data, VLA fine-tuning and inference. GPU pools launch as Bitcoin Runes, jobs settle on Robinhood Chain, and client data is sealed with post-quantum encryption before it leaves the browser.
 
-```
-apps/
-  web/                Next.js 16 landing site, docs, and web app (@shards256/web)
-packages/
-  config/             Environment schemas, one per service, no default values (@shards256/config)
-  db/                 Supabase Postgres connection and migration runner (@shards256/db)
-  types/              Shared domain types (@shards256/types)
-  crypto/             Hybrid ML-KEM-768 + X25519 & AES-256-GCM primitives (@shards256/crypto)
-  sdk/                Client SDK and job templates (@shards256/sdk)
-services/
-  node-agent/         Node keys, signed heartbeats and job runner, needs Docker (@shards256/node-agent)
-  orchestrator/       Receipt checks, epochs, holder allocations, settlement & slashing (@shards256/orchestrator)
-  api/                Public HTTP API, the only service the web app calls (@shards256/api)
-  indexer/            Copies contract events into Postgres, not public (@shards256/indexer)
-supabase/             Database migrations
-contracts/            Robinhood Chain smart contracts workspace (@shards256/contracts)
-docs/                 Architecture briefs and protocol documentation
-```
+[Testnet app](https://testnet.shards256.tech/apps) · [Documentation](https://testnet.shards256.tech/docs) · [X](https://x.com/shards256)
 
-## Scripts
+## Why post-quantum
 
-Run from the repository root:
+Harvest now, decrypt later. Factory video, warehouse maps and robot models keep their value for years. Attackers can record encrypted traffic today and open it once quantum computers arrive. SHARDS256 encrypts job data so that a recording made today stays private later.
 
-```bash
-npm install
-cp .env.testnet.example .env.testnet   # Then fill in the empty values
-cp .env.mainnet.example .env.mainnet
-npm run dev:testnet   # Start the web dev server on testnet (dev:mainnet for mainnet)
-npm run typecheck     # Typecheck all workspaces
-npm run lint          # Lint @shards256/web
-npm run build:testnet # Production web build for testnet (build:mainnet for mainnet)
-```
+## How it works
 
-Each service has the same pair of scripts, for example `npm --workspace=@shards256/api run dev:testnet`.
-Apply the database migrations with `npm run db:migrate:testnet` (see `supabase/README.md`).
+1. **Pick a pool.** Each GPU pool is a Bitcoin Rune with its own bonding curve.
+2. **Seal the job.** Your data is encrypted in the browser with a key that only you and the chosen node can open.
+3. **Pay into escrow.** The payment is held onchain until the job is done.
+4. **Run and prove.** The node runs the job, encrypts the result back to you and signs a receipt.
+5. **Settle.** Receipts are verified onchain in batches. After the dispute window, the payment is shared between the operator, the Rune holders and the treasury.
 
-## Environment
+## Who it is for
 
-- `.env.testnet` and `.env.mainnet` live in the repository root and are never committed. Only the `.example` files are.
-- Every process validates its own keys at startup and stops with the list of missing ones. There are no default values.
-- The web app receives only the keys in `WEB_ENV_KEYS` (`packages/config/src/web.ts`). Those values are visible in the
-  browser. Every other key, including the Supabase keys, stays in the backend.
-- On a build platform or in a container without these files, set the same keys as environment variables.
+- **Clients** run physical AI jobs without exposing their data.
+- **Operators** put GPUs to work, back them with a stake and earn from every job they complete. Proven misbehavior is slashed.
+- **Holders** own a pool's Rune and earn a share of the jobs that pool executes.
+
+## Cryptography
+
+| Purpose | Algorithm | Standard |
+| --- | --- | --- |
+| Node signatures | ML-DSA-44 + ECDSA | FIPS 204 |
+| Key exchange for job data | ML-KEM-768 + X25519 | FIPS 203 |
+| Payload encryption | AES-256-GCM | FIPS 197, SP 800-38D |
+| Hashes and commitments | SHA-256 | FIPS 180-4 |
+
+These signatures and key exchanges are hybrid: a classical and a post-quantum algorithm run together, and the protection holds as long as either one does.
+
+## Status
+
+SHARDS256 is in development on Robinhood Chain testnet and Bitcoin signet. Mainnet is not live. Some features are still being completed, and testnet assets have no value.
+
+Known limits:
+
+- The onchain ML-DSA verifier has not been audited yet.
+- Testnet accepts nodes without a trusted execution environment (TEE), so do not submit confidential data there.
+- Governance keys are classical ECDSA.
+- Runes move with your wallet's own classical keys. We call this post-quantum secured compute, not quantum-proof.
+
+## License
+
+[Apache License 2.0](LICENSE)

@@ -29,6 +29,8 @@ export const networkConfig = {
   maxUploadBytes: webConfig.MAX_UPLOAD_BYTES,
   /** Encrypted files go straight to Supabase Storage. Without its address, the browser blocks the upload. */
   uploadsEnabled: webConfig.SUPABASE_URL !== undefined,
+  /** On testnet, a wallet asks for the approval of its node keys here. On mainnet the team reviews them first. */
+  selfServiceApproval: webConfig.APP_ENV === "testnet",
   /** Slippage choices offered when trading and the preselected one, as ratios. */
   slippageOptions: webConfig.WEB_SLIPPAGE_OPTIONS_BPS.map(bpsToRatio),
   defaultSlippage: bpsToRatio(webConfig.WEB_DEFAULT_SLIPPAGE_BPS),

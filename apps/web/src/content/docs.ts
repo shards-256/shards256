@@ -236,7 +236,7 @@ const operators: DocsChapter = {
           items: [
             "init creates the keystore. Back up the file and its passphrase: nobody can restore them for you",
             "register-info writes a registration file without secrets, and prints the values for the Operator page",
-            "The SHARDS256 team checks the file and approves exactly those keys for your wallet",
+            "On testnet you choose the file on the Operator page and sign a message, and the keys are approved for your wallet automatically. On mainnet the SHARDS256 team reviews the file first",
             "Then you register the keys on the Operator page with the same wallet",
             "start sends the public keys and a signed heartbeat, so the dashboard shows the node as online",
             "rotate adds new keys. They need a new approval before they replace the old ones",

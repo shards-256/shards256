@@ -329,6 +329,13 @@ export interface NodeRegistration extends NodePublicKeys {
   signature: HybridSignature;
 }
 
+/** Asks for the approval of node keys on testnet. */
+export interface ApprovalRequest {
+  registration: NodeRegistration;
+  /** Signature of the operator's wallet over `approvalMessage`. */
+  walletSignature: Hex;
+}
+
 /** What a node signs to prove who sends a request to the API. */
 export interface NodeRequest {
   chainId: number;

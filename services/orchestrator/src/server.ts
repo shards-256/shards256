@@ -4,6 +4,7 @@ import { describeError, loadEnv, orchestratorEnvSchema } from "@shards256/config
 import { generateMldsaKeyPair } from "@shards256/crypto";
 import { connect, createStore } from "@shards256/db";
 import { hexToBytes } from "viem";
+import { approveOperators } from "./approvals.ts";
 import { connectChain } from "./chain.ts";
 import { checkNewReceipts } from "./check-receipts.ts";
 import { advanceEpoch, type EpochOptions } from "./epochs.ts";
@@ -60,7 +61,9 @@ const slashingOptions: SlashingOptions = {
   },
 };
 
+const { OPERATOR_APPROVER_PRIVATE_KEY: approverKey } = env;
 const TASKS = {
+  ...(approverKey && { "approve operators": () => approveOperators(store, chain, approverKey) }),
   "check receipts": () => checkNewReceipts(store, chain, domain),
   "advance the epoch": () => advanceEpoch(epochOptions),
   "settle jobs": () => settleJobs(store, chain, domain),

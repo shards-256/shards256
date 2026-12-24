@@ -5,12 +5,14 @@ export { ConfigError, loadEnv, type EnvSource } from "./load-env.ts";
 export { APP_ENVS, appEnvSchema, type AppEnv } from "./network.ts";
 export {
   apiEnvSchema,
+  bitcoinWorkerEnvSchema,
   databaseEnvSchema,
   indexerEnvSchema,
   nodeAgentEnvSchema,
   nodeKeysEnvSchema,
   orchestratorEnvSchema,
   type ApiEnv,
+  type BitcoinWorkerEnv,
   type DatabaseEnv,
   type IndexerEnv,
   type NodeAgentEnv,

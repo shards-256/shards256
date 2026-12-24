@@ -3,6 +3,7 @@ import { apiEnvSchema, describeError, loadEnv } from "@shards256/config";
 import { connect, createStore, NotIndexedError } from "@shards256/db";
 import { NODE_HEARTBEAT_SECONDS, type ProtocolConfig } from "@shards256/types";
 import { createPublicClient, http } from "viem";
+import { createApprovals } from "./approvals.ts";
 import { ROUTES } from "./contract.ts";
 import { readBody, RequestError, sendJson } from "./http.ts";
 import { handleNodeCall } from "./node-routes.ts";
@@ -57,7 +58,9 @@ const fileOptions = {
   jobMarket: env.CONTRACT_JOB_MARKET_ADDRESS,
   maxUploadBytes: env.MAX_UPLOAD_BYTES,
 };
-const uploads = createUploads({ ...fileOptions, chain: createPublicClient({ transport: http(env.CHAIN_RPC_URL) }) });
+const chain = createPublicClient({ transport: http(env.CHAIN_RPC_URL) });
+const uploads = createUploads({ ...fileOptions, chain });
+const requestApproval = createApprovals({ store, chain, chainId: env.CHAIN_ID, operatorRegistry: env.CONTRACT_OPERATOR_REGISTRY_ADDRESS });
 const results = createResults(fileOptions);
 const nodeRouteOptions = { ...readContext, store, results, operatorRegistry: env.CONTRACT_OPERATOR_REGISTRY_ADDRESS };
 
@@ -87,14 +90,14 @@ async function sendReadiness(res: ServerResponse): Promise<void> {
 }
 
 async function readConfig(): Promise<ProtocolConfig> {
-  const [chain, anchoredEpochs] = await Promise.all([
+  const [protocol, anchoredEpochs] = await Promise.all([
     readChainConfig().catch((error: unknown) => {
       console.error("[api] cannot read the contracts:", describeError(error));
       throw new RequestError(503, "The chain cannot be read");
     }),
     store.read(countAnchoredEpochs),
   ]);
-  return { ...chain, bitcoin: { confirmations: env.BITCOIN_CONFIRMATIONS, anchoredEpochs }, maxUploadBytes: env.MAX_UPLOAD_BYTES };
+  return { ...protocol, bitcoin: { confirmations: env.BITCOIN_CONFIRMATIONS, anchoredEpochs }, maxUploadBytes: env.MAX_UPLOAD_BYTES };
 }
 
 async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise<void> {
@@ -127,6 +130,10 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
     return sendJson(res, 200, result);
   }
 
+  // On mainnet, the approver reviews the TEE report of every node first.
+  if (env.APP_ENV === "testnet" && req.method === "POST" && pathname === "/approvals") {
+    return sendJson(res, 200, await requestApproval(await readBody(req, MAX_JSON_BODY_BYTES)));
+  }
   if (req.method === "POST" && pathname === "/uploads") {
     return sendJson(res, 200, await uploads.request(await readBody(req, MAX_JSON_BODY_BYTES)));
   }

@@ -5,16 +5,13 @@ import type { PublicClient } from "viem";
 import { z } from "zod";
 import { RequestError } from "./http.ts";
 import { inputManifestSchema } from "./manifests.ts";
-import { hexOf, parse, parseJson } from "./parse.ts";
+import { hexOf, parse, parseJson, walletSignature } from "./parse.ts";
 import { createUpload, deleteUploads, listExpiredUploads, markVerified, readUpload, requireOpenPool } from "./queries/uploads.ts";
 import type { FileCheck, FileStorage } from "./storage.ts";
 
-/** Signatures of smart accounts are longer than the 65 bytes of a normal wallet. */
-const SIGNATURE = /^0x([\da-f]{2}){65,4096}$/i;
-
 const requestSchema = z.strictObject({
   manifest: inputManifestSchema,
-  signature: z.string().regex(SIGNATURE, { error: "must be a wallet signature" }).transform((value) => value as Hex),
+  signature: walletSignature,
 });
 
 export interface UploadOptions {
