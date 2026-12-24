@@ -5,13 +5,20 @@
   "type": "module",
   "dependencies": {
     "@shards256/config": "*",
+    "@shards256/contracts-sdk": "*",
     "@shards256/crypto": "*",
-    "@shards256/types": "*"
+    "@shards256/types": "*",
+    "viem": "^2.58.15",
+    "zod": "^4.6.7"
   },
   "scripts": {
     "start": "node src/main.ts",
+    "start:testnet": "node --env-file=../../.env.testnet src/main.ts",
+    "start:mainnet": "node --env-file=../../.env.mainnet src/main.ts",
     "dev:testnet": "node --watch --env-file=../../.env.testnet src/main.ts",
     "dev:mainnet": "node --watch --env-file=../../.env.mainnet src/main.ts",
+    "keys:testnet": "node --env-file=../../.env.testnet src/keys.ts",
+    "keys:mainnet": "node --env-file=../../.env.mainnet src/keys.ts",
     "typecheck": "tsc --noEmit"
   }
 }

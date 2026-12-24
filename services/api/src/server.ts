@@ -2,6 +2,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { apiEnvSchema, describeError, loadEnv } from "@shards256/config";
 import { connect, createStore, NotIndexedError } from "@shards256/db";
 import { NODE_HEARTBEAT_SECONDS, type ProtocolConfig } from "@shards256/types";
+import { createPublicClient, http } from "viem";
 import { ROUTES } from "./contract.ts";
 import { readBody, RequestError, sendJson } from "./http.ts";
 import { handleNodeCall } from "./node-routes.ts";
@@ -9,13 +10,19 @@ import { createConfigReader } from "./protocol-config.ts";
 import { readIndexAge } from "./queries/index-age.ts";
 import { countAnchoredEpochs } from "./queries/jobs.ts";
 import { createRateLimiter } from "./rate-limit.ts";
+import { createResults } from "./results.ts";
+import { connectStorage, createFileCheck } from "./storage.ts";
+import { createUploads } from "./uploads.ts";
 
 const NODE_PREFIX = "/node/";
-/** The largest node request is a receipt with its ML-DSA signature, about 6 KB of JSON. */
-const MAX_NODE_BODY_BYTES = 32 * 1024;
+const RESULT_PATH = /^\/jobs\/(0x[\da-f]{64})\/result$/i;
+const VERIFY_UPLOAD_PATH = /^\/uploads\/([^/]+)\/verify$/;
+/** Enough for a receipt with its ML-DSA signature or an upload manifest, both under 10 KB. Files go straight to storage. */
+const MAX_JSON_BODY_BYTES = 32 * 1024;
 const RATE_LIMIT_PER_MINUTE = 300;
 /** The chain makes several blocks per second, so an older index means that the indexer has stopped. */
 const MAX_INDEX_AGE_SECONDS = 120;
+const CLEANUP_INTERVAL_MS = 10 * 60_000;
 /** Set by the Railway proxy. Without a proxy, as in local development, the socket address counts. */
 const CLIENT_IP_HEADER = "x-real-ip";
 
@@ -40,7 +47,19 @@ const readContext = {
   jobMarket: env.CONTRACT_JOB_MARKET_ADDRESS,
   heartbeatSeconds: NODE_HEARTBEAT_SECONDS,
 };
-const nodeRouteOptions = { ...readContext, store, operatorRegistry: env.CONTRACT_OPERATOR_REGISTRY_ADDRESS };
+
+const storage = connectStorage({ url: env.SUPABASE_URL, secretKey: env.SUPABASE_SECRET_KEY, bucket: env.SUPABASE_STORAGE_BUCKET });
+const fileOptions = {
+  store,
+  storage,
+  checkFile: createFileCheck(storage),
+  chainId: env.CHAIN_ID,
+  jobMarket: env.CONTRACT_JOB_MARKET_ADDRESS,
+  maxUploadBytes: env.MAX_UPLOAD_BYTES,
+};
+const uploads = createUploads({ ...fileOptions, chain: createPublicClient({ transport: http(env.CHAIN_RPC_URL) }) });
+const results = createResults(fileOptions);
+const nodeRouteOptions = { ...readContext, store, results, operatorRegistry: env.CONTRACT_OPERATOR_REGISTRY_ADDRESS };
 
 function applyCors(req: IncomingMessage, res: ServerResponse): void {
   res.setHeader("vary", "Origin");
@@ -53,11 +72,13 @@ function clientAddress(req: IncomingMessage): string | undefined {
   return (Array.isArray(value) ? value[0] : value) ?? req.socket.remoteAddress;
 }
 
+const isCurrent = (indexAgeSeconds: number | null): boolean => indexAgeSeconds !== null && indexAgeSeconds <= MAX_INDEX_AGE_SECONDS;
+
 /** Ready when the database answers and the indexer keeps up with the chain. */
 async function sendReadiness(res: ServerResponse): Promise<void> {
   try {
     const indexAgeSeconds = await store.read(readIndexAge);
-    const ok = indexAgeSeconds <= MAX_INDEX_AGE_SECONDS;
+    const ok = isCurrent(indexAgeSeconds);
     sendJson(res, ok ? 200 : 503, { ok, indexAgeSeconds });
   } catch (error) {
     console.error("[api] not ready:", describeError(error));
@@ -99,27 +120,37 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
   if (req.method === "GET" && pathname === "/config") return sendJson(res, 200, await readConfig());
 
   if (pathname.startsWith(NODE_PREFIX)) {
-    const body = await readBody(req, MAX_NODE_BODY_BYTES);
+    const body = await readBody(req, MAX_JSON_BODY_BYTES);
     const segments = pathname.slice(NODE_PREFIX.length).split("/");
     const result = await handleNodeCall(nodeRouteOptions, { method: req.method ?? "", segments, path: pathname, headers: req.headers, body });
     if (result === undefined) throw new RequestError(404, "Not found");
     return sendJson(res, 200, result);
   }
 
+  if (req.method === "POST" && pathname === "/uploads") {
+    return sendJson(res, 200, await uploads.request(await readBody(req, MAX_JSON_BODY_BYTES)));
+  }
+  const verifyHash = req.method === "POST" ? VERIFY_UPLOAD_PATH.exec(pathname)?.[1] : undefined;
+  if (verifyHash) return sendJson(res, 200, await uploads.verify(verifyHash));
+
+  const resultJobId = req.method === "GET" ? RESULT_PATH.exec(pathname)?.[1] : undefined;
+  if (resultJobId) {
+    const result = await results.read(resultJobId.toLowerCase());
+    if (!result) throw new RequestError(404, "This job has no result yet");
+    return sendJson(res, 200, result);
+  }
+
   const [resource, parameter, ...rest] = pathname.slice(1).split("/");
-  const route = ROUTES.find(
+  const route = req.method === "GET" && ROUTES.find(
     (item) =>
-      item.method === req.method &&
       item.resource === resource &&
       (item.parameter === null) === (parameter === undefined) &&
       rest.length === 0,
   );
   if (!route) throw new RequestError(404, "Not found");
   if (route.parameter && !route.parameter.test(parameter ?? "")) throw new RequestError(400, "Invalid identifier");
-  const { read } = route;
-  if (!read) throw new RequestError(501, "Not available yet");
 
-  const result = await store.read((sql) => read({ ...readContext, sql }, (parameter ?? "").toLowerCase()));
+  const result = await store.read((sql) => route.read({ ...readContext, sql }, (parameter ?? "").toLowerCase()));
   if (result === null) throw new RequestError(404, "Not found");
   sendJson(res, 200, result);
 }
@@ -140,12 +171,25 @@ const server = createServer((req, res) => {
   });
 });
 
+async function cleanUp(): Promise<void> {
+  try {
+    // An old index may not show a job that uses the file.
+    if (!isCurrent(await store.read(readIndexAge))) return;
+    const removed = (await uploads.removeExpired()) + (await results.removeExpired());
+    if (removed > 0) console.log(`[api] deleted ${removed} files that no job or receipt uses`);
+  } catch (error) {
+    console.error("[api] cannot delete old files, will try again:", describeError(error));
+  }
+}
+const cleanUpTimer = setInterval(() => void cleanUp(), CLEANUP_INTERVAL_MS);
+
 server.listen(env.API_PORT, "0.0.0.0", () => {
   console.log(`[api] listening on http://0.0.0.0:${env.API_PORT}`);
 });
 
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
   process.on(signal, () => {
+    clearInterval(cleanUpTimer);
     server.close(() => {
       void database.close().then(() => process.exit(0));
     });

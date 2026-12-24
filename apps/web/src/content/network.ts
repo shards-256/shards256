@@ -32,7 +32,7 @@ export const revenueNote =
   "Split when a job's payment is released, after its epoch has passed PQEpochVerifier and the dispute window is over.";
 
 export const slashingConditions: readonly string[] = [
-  "Node goes offline or misses a deadline",
+  "Node misses the deadline of a job that it could have run",
   "TEE attestation fails",
   "Receipt carries an invalid ML-DSA signature or an unregistered key",
   "A fake result is proven through dispute",

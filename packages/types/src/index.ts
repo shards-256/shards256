@@ -122,6 +122,22 @@ export interface OperatorStatus {
   confirmations: number;
 }
 
+export type SlashReason = "missed_deadline" | "attestation_failure" | "invalid_receipt_signature";
+
+/** A slash the protocol prepared or proposed onchain. The operator can contest it until `phaseEndsAt`. */
+export interface SlashCase {
+  jobId: Hex;
+  reason: SlashReason;
+  status: "pending" | "proposed" | "contested" | "upheld" | "dismissed" | "executed" | "no_stake";
+  /** Null until the case is onchain. */
+  caseId: string | null;
+  amountWei: string | null;
+  phaseEndsAt: string | null;
+  /** The JSON file whose SHA-256 is onchain, byte for byte. */
+  evidence: string;
+  evidenceHash: Hex;
+}
+
 /** What a job input is encrypted for. A payload cannot be moved to another job, pool or client. */
 export interface InputBinding {
   purpose: "input";
@@ -158,14 +174,43 @@ export interface PayloadManifest {
   ciphertextHash: Hex;
 }
 
-/** File the client keeps to open its results. The secret key inside is encrypted with a passphrase. */
-export interface ResultKeyBackup {
-  format: "shards256-result-key";
-  version: 1;
-  publicKey: Hex;
+/** Body of `POST /uploads`. */
+export interface UploadRequest {
+  manifest: PayloadManifest;
+  /** Signature of the client's wallet over `uploadMessage`. */
+  signature: Hex;
+}
+
+/** Where to send the ciphertext, with one PUT request. The URL is a short-lived permission for this file only. */
+export interface UploadTicket {
+  uploadUrl: string;
+}
+
+/** An encrypted file with everything, besides the secret key, that opens it. */
+export interface PayloadDownload {
+  manifest: PayloadManifest;
+  /** Short-lived address of the ciphertext. */
+  downloadUrl: string;
+}
+
+/** The API has read the stored file, and it matches its manifest. */
+export interface VerifiedUpload {
+  /** Goes into `JobMarket.submitJob`. */
+  uri: string;
+}
+
+/** A secret encrypted with AES-256-GCM under a key that scrypt derives from a passphrase. */
+export interface SealedSecret {
   salt: Hex;
   iv: Hex;
   ciphertext: Hex;
+}
+
+/** File the client keeps to open its results. The secret key inside is encrypted with a passphrase. */
+export interface ResultKeyBackup extends SealedSecret {
+  format: "shards256-result-key";
+  version: 1;
+  publicKey: Hex;
 }
 
 export interface HybridSignature {
@@ -260,6 +305,28 @@ export interface ProtocolConfig {
   pools: { feeBps: number; divisibility: number; supply: string; templates: readonly JobTemplateId[] };
   bitcoin: { confirmations: number; anchoredEpochs: number };
   maxUploadBytes: number;
+}
+
+export interface NodePublicKeys {
+  /** Uncompressed secp256k1 key, 65 bytes. */
+  ecdsaPublicKey: Hex;
+  mldsaPublicKey: Hex;
+  /** ML-KEM-768 key followed by an X25519 key. */
+  mlkemPublicKey: Hex;
+}
+
+/** File an operator sends to the approver, who checks it before allowing these keys onchain. */
+export interface NodeRegistration extends NodePublicKeys {
+  format: "shards256-node-registration";
+  version: 1;
+  chainId: number;
+  operatorRegistry: Hex;
+  /** Wallet that will call registerOperator or rotateKeys. */
+  operator: Hex;
+  /** TEE report, or on testnet the plain statement that there is none. */
+  attestation: Hex;
+  /** Made with the two signing keys in this file. */
+  signature: HybridSignature;
 }
 
 /** What a node signs to prove who sends a request to the API. */

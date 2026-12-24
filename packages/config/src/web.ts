@@ -29,6 +29,9 @@ const webFields = z.object({
   WEB_DOCS_URL: urlField.optional(),
   WEB_CONTACT_EMAIL: z.email({ error: "must be an email address" }).optional(),
 
+  // Optional: only the address of the project, where the browser sends encrypted files. Without it, no job can be submitted.
+  SUPABASE_URL: publicOriginField.optional(),
+
   // Optional until the contract is deployed: an action without its contract stays closed.
   CONTRACT_JOB_MARKET_ADDRESS: addressField.optional(),
   CONTRACT_OPERATOR_REGISTRY_ADDRESS: addressField.optional(),

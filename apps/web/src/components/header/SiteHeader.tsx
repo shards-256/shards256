@@ -4,7 +4,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useState } from "react";
 import { mainNavigation, ROUTES } from "@/config/routes";
+import { socialLinks } from "@/config/site";
 import { headerCopy } from "@/content/header";
+import { SectionLink } from "@/components/sections/SectionLink";
 import { useTerminal } from "@/components/terminal/TerminalProvider";
 import { Icon } from "@/components/icons/Icon";
 import { BrandMark } from "@/components/ui/BrandMark";
@@ -41,6 +43,7 @@ export function SiteHeader() {
   }, [menuOpen]);
 
   const terminalLabel = isOn ? headerCopy.hideTerminal : headerCopy.showTerminal;
+  const xLink = socialLinks.find((link) => link.id === "x");
   const closeMenu = () => setMenuOpen(false);
 
   return (
@@ -52,18 +55,29 @@ export function SiteHeader() {
 
         <nav aria-label="Main" className={styles.nav}>
           {mainNavigation.map((link) => (
-            <Link
+            <SectionLink
               key={link.href}
               href={link.href}
               className={cn(styles.navLink, isActive(pathname, link.href) && styles.navLinkActive)}
               aria-current={isActive(pathname, link.href) ? "page" : undefined}
             >
               {link.label}
-            </Link>
+            </SectionLink>
           ))}
         </nav>
 
         <div className={styles.actions}>
+          {xLink && (
+            <a
+              href={xLink.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={xLink.label}
+              className={cn(styles.socialLink, styles.wide)}
+            >
+              <Icon name="xBrand" size={16} />
+            </a>
+          )}
           <PillLink href={ROUTES.apps} keyIcon="arrowRight" className={styles.wide}>
             {headerCopy.openApp}
           </PillLink>
@@ -90,14 +104,14 @@ export function SiteHeader() {
         <ul className={styles.menuList}>
           {mainNavigation.map((link) => (
             <li key={link.href}>
-              <Link
+              <SectionLink
                 href={link.href}
                 className={styles.menuLink}
                 aria-current={isActive(pathname, link.href) ? "page" : undefined}
                 onClick={closeMenu}
               >
                 {link.label}
-              </Link>
+              </SectionLink>
             </li>
           ))}
           <li>
@@ -105,6 +119,19 @@ export function SiteHeader() {
               {headerCopy.openApp}
             </Link>
           </li>
+          {xLink && (
+            <li>
+              <a
+                href={xLink.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={styles.menuLink}
+                onClick={closeMenu}
+              >
+                {xLink.label}
+              </a>
+            </li>
+          )}
           {isHome && (
             <li>
               <button

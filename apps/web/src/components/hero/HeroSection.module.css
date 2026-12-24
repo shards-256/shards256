@@ -5,9 +5,16 @@
 
 .inner {
   display: grid;
-  gap: var(--space-10);
-  max-width: var(--layout-content);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-12);
+  max-width: var(--layout-max);
   margin: 0 auto;
+}
+
+.copy {
+  display: grid;
+  gap: var(--space-10);
 }
 
 .actions {
@@ -19,5 +26,14 @@
 @media (max-width: 899px) {
   .hero {
     padding: var(--space-12) var(--space-4);
+  }
+
+  .inner {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .visual {
+    width: 100%;
+    max-width: 32rem;
   }
 }

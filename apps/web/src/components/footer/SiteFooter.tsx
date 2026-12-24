@@ -6,6 +6,7 @@ import { appPages } from "@/content/apps";
 import { docsChapters } from "@/content/docs";
 import { infoSections } from "@/content/sections";
 import { Icon, type IconName } from "@/components/icons/Icon";
+import { SectionLink } from "@/components/sections/SectionLink";
 import { BrandMark } from "@/components/ui/BrandMark";
 import styles from "./SiteFooter.module.css";
 
@@ -66,7 +67,7 @@ export function SiteFooter() {
             <ul>
               {column.links.map((link) => (
                 <li key={link.href}>
-                  <Link href={link.href}>{link.label}</Link>
+                  <SectionLink href={link.href}>{link.label}</SectionLink>
                 </li>
               ))}
             </ul>

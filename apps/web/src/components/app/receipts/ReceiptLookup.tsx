@@ -14,6 +14,7 @@ import { DataState } from "../DataState";
 import { Panel } from "../Panel";
 import { TxLink } from "../TxLink";
 import controls from "../controls.module.css";
+import { OpenResult } from "./OpenResult";
 import { ReceiptChecks } from "./ReceiptChecks";
 
 export function ReceiptLookup() {
@@ -117,7 +118,10 @@ function ReceiptView({ jobId, receipt }: { jobId: string; receipt: Receipt }) {
         </dl>
       </Panel>
 
-      <ReceiptChecks jobId={jobId} receipt={receipt.signed} />
+      <div className={controls.stack}>
+        <ReceiptChecks jobId={jobId} receipt={receipt.signed} />
+        <OpenResult key={jobId} jobId={jobId} receipt={receipt.signed} />
+      </div>
     </div>
   );
 }

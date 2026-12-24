@@ -1,10 +1,10 @@
 "use client";
 
 import type { ReceiptReport, SignedReceipt } from "@shards256/sdk";
-import { useQuery } from "@tanstack/react-query";
 import { networkConfig } from "@/config/network";
 import { receiptsCopy } from "@/content/apps";
-import { canVerifyReceipts, verifyInBrowser } from "@/lib/receipts/verify";
+import { useReceiptReport } from "@/lib/receipts/useReceiptReport";
+import { canVerifyReceipts } from "@/lib/receipts/verify";
 import { cn } from "@/lib/cn";
 import { Panel } from "../Panel";
 import controls from "../controls.module.css";
@@ -16,11 +16,7 @@ const summaryOf = (report: ReceiptReport): keyof typeof receiptsCopy.summary =>
   report.verified ? "pass" : CHECK_ORDER.some((check) => report[check] === "fail") ? "fail" : "pending";
 
 export function ReceiptChecks({ jobId, receipt }: { jobId: string; receipt: SignedReceipt }) {
-  const { data: report, isError, refetch } = useQuery({
-    queryKey: ["receipt-checks", jobId, receipt],
-    queryFn: () => verifyInBrowser(jobId, receipt),
-    enabled: canVerifyReceipts,
-  });
+  const { data: report, isError, refetch } = useReceiptReport(jobId, receipt);
 
   return (
     <Panel title={receiptsCopy.checksTitle} description={receiptsCopy.checksBody}>

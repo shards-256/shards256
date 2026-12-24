@@ -78,3 +78,8 @@ export const certificateField = z
 export const schemaNameField = z
   .string()
   .regex(/^[a-z][a-z0-9_]{0,62}$/, { error: "must use lowercase letters, digits and underscores" });
+
+/** A tag can point to another image tomorrow. A digest cannot. */
+export const imageDigestField = z
+  .string()
+  .regex(/^[a-z\d][\w./:-]*@sha256:[\da-f]{64}$/, { error: "must be an image with its digest, like ghcr.io/team/image@sha256:..." });

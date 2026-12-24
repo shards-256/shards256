@@ -14,8 +14,8 @@ packages/
   crypto/             Hybrid ML-KEM-768 + X25519 & AES-256-GCM primitives (@shards256/crypto)
   sdk/                Client SDK and job templates (@shards256/sdk)
 services/
-  node-agent/         GPU node daemon, in development (@shards256/node-agent)
-  orchestrator/       Receipt checks, epochs, holder allocations & settlement (@shards256/orchestrator)
+  node-agent/         Node keys, signed heartbeats and job runner, needs Docker (@shards256/node-agent)
+  orchestrator/       Receipt checks, epochs, holder allocations, settlement & slashing (@shards256/orchestrator)
   api/                Public HTTP API, the only service the web app calls (@shards256/api)
   indexer/            Copies contract events into Postgres, not public (@shards256/indexer)
 supabase/             Database migrations

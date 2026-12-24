@@ -6,7 +6,6 @@ import { siteConfig } from "@/config/site";
 import { SECTION_IDS } from "@/config/ui";
 import { consoleWelcome } from "@/content/scene";
 import { pageForCommand, sectionForCommand } from "@/content/sections";
-import { scrollToId } from "@/lib/dom";
 import type { CommandId } from "@/lib/terminal/command-ids";
 import { completeCommand } from "@/lib/terminal/registry";
 import { Icon } from "@/components/icons/Icon";
@@ -23,10 +22,11 @@ function Prompt() {
 
 /** Bridge from a command's output to its full section below the monitor, or its own page. */
 function ReadMoreLink({ command }: { command: CommandId }) {
+  const { showSection } = useTerminal();
   const section = sectionForCommand(command);
   if (section) {
     return (
-      <button type="button" className={styles.sectionLink} onClick={() => scrollToId(section.anchor)}>
+      <button type="button" className={styles.sectionLink} onClick={() => showSection(section.anchor)}>
         read the full {section.navLabel.toLowerCase()} section
         <Icon name="arrowDown" size={12} />
       </button>

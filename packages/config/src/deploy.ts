@@ -100,3 +100,17 @@ export const deployEnvSchema = z
   });
 
 export type DeployEnv = z.output<typeof deployEnvSchema>;
+
+/** For contracts/script/approve-keys.ts, which confirms the keys of one operator. */
+export const approveKeysEnvSchema = z
+  .object({
+    ...networkFields,
+    DEPLOY_RPC_URL: urlField,
+    CONTRACT_OPERATOR_REGISTRY_ADDRESS: addressField,
+    OPERATOR_APPROVER_ADDRESS: addressField,
+    /** SECRET. Only needed to send the approval. Without it, the script prints the call for another signer. */
+    OPERATOR_APPROVER_PRIVATE_KEY: bytes32Field.optional(),
+  })
+  .superRefine(checkNetwork);
+
+export type ApproveKeysEnv = z.output<typeof approveKeysEnvSchema>;

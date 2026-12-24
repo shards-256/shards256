@@ -3,6 +3,11 @@ import type { Hex, HybridSignature, JobTemplateId, NodeJob, ReceiptBody } from "
 import type { Transaction } from "@shards256/db";
 import { RequestError } from "../http.ts";
 
+/** None of the keys the node could honestly have used signed the receipt. */
+export class ReceiptSignatureError extends RequestError {
+  override name = "ReceiptSignatureError";
+}
+
 const KEY_ALGORITHMS = { mldsa: "ml-dsa-44", mlkem: "ml-kem-768-x25519" } as const;
 
 /**
@@ -81,7 +86,7 @@ export async function listNodeJobs(sql: Transaction, operator: string): Promise<
   }));
 }
 
-async function requireOpenJob(sql: Transaction, operator: string, jobId: string): Promise<JobRow> {
+export async function requireOpenJob(sql: Transaction, operator: string, jobId: string): Promise<JobRow> {
   const [job] = await selectOpenJobs(sql, operator, jobId);
   if (!job) throw new RequestError(404, "No open job of this operator has that id");
   return job;
@@ -100,7 +105,7 @@ export async function failJob(sql: Transaction, operator: string, jobId: string,
 }
 
 /**
- * Stores a receipt after checking everything the API can check: the job, its deadline and both signatures.
+ * Stores a receipt after checking everything the API can check: the job, its deadline, the stored result and both signatures.
  * The orchestrator checks it again before it goes into an epoch, so the result columns stay empty here.
  */
 export async function storeReceipt(
@@ -129,9 +134,22 @@ export async function storeReceipt(
   if (body.startedAt < unixSeconds(job.submitted_at) || body.finishedAt < body.startedAt || body.finishedAt > unixSeconds(job.deadline)) {
     throw new RequestError(400, "The receipt times are outside the time of the job");
   }
+  const [result] = await sql`
+    select 1 from results
+    where manifest_hash = ${body.outputHash} and job_id = ${body.jobId} and operator = ${operator} and verified_at is not null`;
+  if (!result) throw new RequestError(409, "The result named in the receipt has not been uploaded");
   const keys = await readNodeKeys(sql, operator, body.finishedAt);
   if (!keys) throw new RequestError(409, "The public keys of that time have not been sent");
-  if (!isHybridValid(await verifyHybrid(signature, hashReceipt(body), keys))) throw new RequestError(400, "A receipt signature is not valid");
+  if (!isHybridValid(await verifyHybrid(signature, hashReceipt(body), keys))) {
+    // A rotation during the job is a mistake, not a false signature.
+    const others = await Promise.all([readNodeKeys(sql, operator, body.startedAt), readNodeKeys(sql, operator, "now")]);
+    for (const other of others) {
+      if (other && isHybridValid(await verifyHybrid(signature, hashReceipt(body), other))) {
+        throw new RequestError(400, "The receipt is signed with keys that were not registered when the job finished");
+      }
+    }
+    throw new ReceiptSignatureError(400, "A receipt signature is not valid");
+  }
 
   const inserted = await sql`
     insert into receipts ${sql({
@@ -150,4 +168,29 @@ export async function storeReceipt(
     })}
     on conflict do nothing returning 1`;
   if (inserted.length === 0) throw new RequestError(409, "The job already has another receipt");
+}
+
+export interface SignedNodeRequest {
+  operator: Hex;
+  path: string;
+  sentAt: number;
+  body: Buffer;
+  mldsaPublicKey: Hex;
+  signature: HybridSignature;
+}
+
+/** Keeps the request as evidence for a slash. */
+export async function recordRefusedReceipt(sql: Transaction, jobId: string, request: SignedNodeRequest): Promise<void> {
+  await sql`
+    insert into refused_receipts ${sql({
+      job_id: jobId,
+      operator: request.operator,
+      path: request.path,
+      sent_at: request.sentAt,
+      body: request.body.toString("utf8"),
+      mldsa_public_key: request.mldsaPublicKey,
+      mldsa_signature: request.signature.mldsa,
+      ecdsa_signature: request.signature.ecdsa,
+    })}
+    on conflict do nothing`;
 }

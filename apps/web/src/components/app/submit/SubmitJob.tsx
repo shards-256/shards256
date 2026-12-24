@@ -9,7 +9,7 @@ import { submitCopy } from "@/content/apps";
 import { poolTemplates } from "@/content/network";
 import { indexer } from "@/lib/indexer/client";
 import { completedThrough, stepStates, type StepState } from "@/lib/indexer/stages";
-import type { JobStage, JobTemplateId, PoolSummary } from "@shards256/types";
+import type { JobStage, PoolSummary } from "@shards256/types";
 import { useIndexer } from "@/lib/indexer/useIndexer";
 import { formatBytes, nativeSymbol } from "@/lib/format";
 import { cn } from "@/lib/cn";
@@ -44,7 +44,7 @@ const parsePayment = (value: string): bigint | null => {
 export function SubmitJob({ initialPoolId }: { initialPoolId?: string }) {
   const pools = useIndexer(["pools"], indexer.pools);
 
-  if (!contractAddresses.jobMarket) return <ComingSoon />;
+  if (!contractAddresses.jobMarket || !networkConfig.uploadsEnabled) return <ComingSoon />;
   if (pools.status !== "ok") return <DataState status={pools.status} />;
 
   return <WalletGate>{(address) => <SubmitJobFlow client={address} pools={pools.data} initialPoolId={initialPoolId} />}</WalletGate>;
@@ -52,22 +52,22 @@ export function SubmitJob({ initialPoolId }: { initialPoolId?: string }) {
 
 function SubmitJobFlow({ client, pools, initialPoolId }: { client: Address; pools: readonly PoolSummary[]; initialPoolId?: string }) {
   const fileInputId = useId();
-  const [poolId, setPoolId] = useState(pools.some((pool) => pool.id === initialPoolId) ? (initialPoolId ?? "") : "");
-  const [template, setTemplate] = useState<JobTemplateId>(poolTemplates[0].label);
+  const [poolId, setPoolId] = useState(pools.some(({ id }) => id === initialPoolId) ? (initialPoolId ?? "") : "");
   const [file, setFile] = useState<File | null>(null);
   const [payment, setPayment] = useState("");
   const [resultPublicKey, setResultPublicKey] = useState<Hex | null>(null);
   const job = useJobSubmission();
 
+  const pool = pools.find(({ id }) => id === poolId);
   const paymentWei = parsePayment(payment);
   const fileTooLarge = file !== null && file.size > networkConfig.maxUploadBytes;
-  const canSubmit = Boolean(poolId && file && paymentWei && resultPublicKey && !fileTooLarge);
+  const canSubmit = Boolean(pool && file && paymentWei && resultPublicKey && !fileTooLarge);
   const started = job.phase !== "idle";
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (canSubmit && file && paymentWei && resultPublicKey) {
-      void job.submit({ poolId: poolId as Hex, template, client, resultPublicKey, file, paymentWei });
+    if (canSubmit && pool && file && paymentWei && resultPublicKey) {
+      void job.submit({ poolId: pool.id as Hex, template: pool.template, client, resultPublicKey, file, paymentWei });
     }
   };
 
@@ -82,24 +82,20 @@ function SubmitJobFlow({ client, pools, initialPoolId }: { client: Address; pool
                 <option value="" disabled>
                   {submitCopy.poolPlaceholder}
                 </option>
-                {pools.map((pool) => (
-                  <option key={pool.id} value={pool.id}>
-                    {pool.name} ({pool.runeTicker})
+                {pools.map((option) => (
+                  <option key={option.id} value={option.id}>
+                    {option.name} ({option.runeTicker})
                   </option>
                 ))}
               </select>
             </label>
 
-            <div className={controls.field}>
-              <span className={controls.label}>{submitCopy.workloadLabel}</span>
-              <div className={controls.chips} role="group" aria-label={submitCopy.workloadLabel}>
-                {poolTemplates.map((option) => (
-                  <button key={option.label} type="button" className={controls.chip} aria-pressed={template === option.label} onClick={() => setTemplate(option.label)}>
-                    {option.value}
-                  </button>
-                ))}
+            {pool && (
+              <div className={controls.field}>
+                <span className={controls.label}>{submitCopy.workloadLabel}</span>
+                <span>{poolTemplates.find(({ label }) => label === pool.template)?.value ?? pool.template}</span>
               </div>
-            </div>
+            )}
 
             <div className={controls.field}>
               <span className={controls.label}>{submitCopy.fileLabel}</span>
@@ -154,6 +150,13 @@ function JobTracker({ job }: { job: ReturnType<typeof useJobSubmission> }) {
     ? stepStates(NETWORK_STAGES, completedThrough(NETWORK_STAGES, record && isNetworkStage(record.stage) ? record.stage : null), failed)
     : stepStates(NETWORK_STAGES, -1);
 
+  const uploadDetail =
+    job.phase === "uploading"
+      ? submitCopy.signHint
+      : job.error === "signature" || job.error === "uploadLimit" || job.error === "poolClosed" || job.error === "upload"
+        ? submitCopy.errors[job.error]
+        : undefined;
+
   const steps: ProgressStep[] = [
     {
       id: "verify",
@@ -162,7 +165,7 @@ function JobTracker({ job }: { job: ReturnType<typeof useJobSubmission> }) {
       detail: job.error === "noKey" || job.error === "keyMismatch" ? submitCopy.errors[job.error] : undefined,
     },
     { id: "encrypt", label: submitCopy.steps.encrypt, state: client.encrypting, detail: job.error === "encrypt" ? submitCopy.errors.encrypt : undefined },
-    { id: "upload", label: submitCopy.steps.upload, state: client.uploading, detail: job.error === "upload" ? submitCopy.errors.upload : undefined },
+    { id: "upload", label: submitCopy.steps.upload, state: client.uploading, detail: uploadDetail },
     {
       id: "escrow",
       label: submitCopy.steps.escrow,
@@ -208,6 +211,9 @@ const ERROR_PHASE: Record<SubmitError, ClientPhase> = {
   noKey: "verifying",
   keyMismatch: "verifying",
   encrypt: "encrypting",
+  signature: "uploading",
+  uploadLimit: "uploading",
+  poolClosed: "uploading",
   upload: "uploading",
   rejected: "escrow",
   failed: "escrow",

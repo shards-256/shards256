@@ -1,5 +1,4 @@
-import { encodeAbiParameters, isHex, keccak256, sha256, size, stringToHex, type Hex } from "viem";
-import { publicKeyToAddress } from "viem/utils";
+import { isHex, size, stringToHex, type Hex } from "viem";
 
 /** Limits of OperatorRegistry and PoolFactory, in bytes. */
 const MAX_GPU_BYTES = 128;
@@ -13,9 +12,12 @@ const RUNE_TICKER = /^[A-Z]{12,26}$/;
 export type FieldError = "required" | "invalidHex" | "invalidTicker" | "tooLong" | "tickerTaken";
 export type FieldErrors<Values> = Partial<Record<keyof Values, FieldError>>;
 
-export interface RegisterValues {
+export interface ProfileValues {
   gpu: string;
   region: string;
+}
+
+export interface KeyValues {
   ecdsaKey: string;
   mldsaHash: string;
   mlkemHash: string;
@@ -42,14 +44,18 @@ const isHash = (hex: Hex): boolean => size(hex) === HASH_BYTES;
 const compact = <Values>(errors: { [Field in keyof Values]: FieldError | undefined }): FieldErrors<Values> =>
   Object.fromEntries(Object.entries(errors).filter(([, error]) => error)) as FieldErrors<Values>;
 
-export const validateRegistration = (values: RegisterValues): FieldErrors<RegisterValues> =>
-  compact<RegisterValues>({
-    gpu: textField(values.gpu, MAX_GPU_BYTES),
-    region: textField(values.region, MAX_REGION_BYTES),
+export const validateKeys = (values: KeyValues): FieldErrors<KeyValues> =>
+  compact<KeyValues>({
     ecdsaKey: hexField(values.ecdsaKey, (hex) => ECDSA_KEY.test(hex)),
     mldsaHash: hexField(values.mldsaHash, isHash),
     mlkemHash: hexField(values.mlkemHash, isHash),
     attestation: hexField(values.attestation, (hex) => size(hex) > 0),
+  });
+
+export const validateProfile = (values: ProfileValues): FieldErrors<ProfileValues> =>
+  compact<ProfileValues>({
+    gpu: textField(values.gpu, MAX_GPU_BYTES),
+    region: textField(values.region, MAX_REGION_BYTES),
   });
 
 export const validatePool = (values: PoolValues): FieldErrors<PoolValues> =>
@@ -57,19 +63,3 @@ export const validatePool = (values: PoolValues): FieldErrors<PoolValues> =>
     poolName: textField(values.poolName, MAX_POOL_NAME_BYTES),
     runeTicker: !values.runeTicker ? "required" : RUNE_TICKER.test(values.runeTicker) ? undefined : "invalidTicker",
   });
-
-export interface NodeKeySet {
-  ecdsaKey: Hex;
-  mldsaHash: Hex;
-  mlkemHash: Hex;
-  attestation: Hex;
-}
-
-/** Same hash as OperatorRegistry.hashKeySet, which the approver confirms for one wallet. */
-export const hashKeySet = ({ ecdsaKey, mldsaHash, mlkemHash, attestation }: NodeKeySet): Hex =>
-  keccak256(
-    encodeAbiParameters(
-      [{ type: "address" }, { type: "bytes32" }, { type: "bytes32" }, { type: "bytes32" }],
-      [publicKeyToAddress(ecdsaKey), mldsaHash, mlkemHash, sha256(attestation)],
-    ),
-  );

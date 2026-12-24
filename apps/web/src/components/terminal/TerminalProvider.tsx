@@ -18,6 +18,10 @@ interface TerminalContextValue {
   completeBoot: () => void;
   run: (input: string) => void;
   togglePower: () => void;
+  requestedSection: string | null;
+  /** Turns the monitor off, which shows the sections, and scrolls to one of them. */
+  showSection: (anchor: string) => void;
+  completeShowSection: () => void;
 }
 
 const TerminalContext = createContext<TerminalContextValue | null>(null);
@@ -29,6 +33,8 @@ export function TerminalProvider({ children }: { children: ReactNode }) {
   const completeBoot = useCallback(() => dispatch({ type: "bootComplete" }), []);
   const run = useCallback((input: string) => dispatch({ type: "run", input }), []);
   const togglePower = useCallback(() => dispatch({ type: "togglePower" }), []);
+  const showSection = useCallback((anchor: string) => dispatch({ type: "showSection", anchor }), []);
+  const completeShowSection = useCallback(() => dispatch({ type: "sectionShown" }), []);
 
   const value = useMemo<TerminalContextValue>(
     () => ({
@@ -39,8 +45,22 @@ export function TerminalProvider({ children }: { children: ReactNode }) {
       completeBoot,
       run,
       togglePower,
+      requestedSection: state.requestedSection,
+      showSection,
+      completeShowSection,
     }),
-    [state.phase, state.entries, state.history, boot, completeBoot, run, togglePower],
+    [
+      state.phase,
+      state.entries,
+      state.history,
+      state.requestedSection,
+      boot,
+      completeBoot,
+      run,
+      togglePower,
+      showSection,
+      completeShowSection,
+    ],
   );
 
   return <TerminalContext.Provider value={value}>{children}</TerminalContext.Provider>;

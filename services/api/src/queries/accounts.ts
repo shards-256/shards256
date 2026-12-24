@@ -1,4 +1,4 @@
-import type { Hex, OperatorStage, OperatorStatus, Position } from "@shards256/types";
+import type { Hex, OperatorStage, OperatorStatus, Position, SlashCase } from "@shards256/types";
 import type { Transaction } from "@shards256/db";
 import { selectUptime } from "./heartbeats.ts";
 
@@ -140,4 +140,33 @@ export async function readOperator(sql: Transaction, heartbeatSeconds: number, a
     etchRevealTx: row.reveal_txid,
     confirmations: row.confirmations,
   };
+}
+
+const MAX_SLASH_CASES = 50;
+
+/** The newest slash cases of an operator, with the evidence it needs to contest them. */
+export async function listSlashCases(sql: Transaction, operator: string): Promise<SlashCase[]> {
+  const rows = await sql<
+    {
+      job_id: Hex;
+      reason: SlashCase["reason"];
+      status: SlashCase["status"];
+      case_id: string | null;
+      amount_wei: string | null;
+      phase_ends_at: Date | null;
+      evidence: string;
+      evidence_hash: Hex;
+    }[]
+  >`
+    select * from slash_cases where operator = ${operator} order by created_at desc, job_id limit ${MAX_SLASH_CASES}`;
+  return rows.map((row) => ({
+    jobId: row.job_id,
+    reason: row.reason,
+    status: row.status,
+    caseId: row.case_id,
+    amountWei: row.amount_wei,
+    phaseEndsAt: row.phase_ends_at?.toISOString() ?? null,
+    evidence: row.evidence,
+    evidenceHash: row.evidence_hash,
+  }));
 }

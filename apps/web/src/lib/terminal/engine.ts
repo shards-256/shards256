@@ -11,13 +11,17 @@ export interface TerminalState {
   /** A command requested before the node finished booting; it runs right after boot. */
   pending: string | null;
   nextId: number;
+  /** A home-page section to scroll to once the monitor is off and the sections are shown. */
+  requestedSection: string | null;
 }
 
 export type TerminalAction =
   | { type: "boot" }
   | { type: "bootComplete" }
   | { type: "run"; input: string }
-  | { type: "togglePower" };
+  | { type: "togglePower" }
+  | { type: "showSection"; anchor: string }
+  | { type: "sectionShown" };
 
 export const initialTerminalState: TerminalState = {
   phase: "idle",
@@ -25,6 +29,7 @@ export const initialTerminalState: TerminalState = {
   history: [],
   pending: null,
   nextId: 0,
+  requestedSection: null,
 };
 
 const notFound = (input: string): readonly ContentBlock[] => [
@@ -78,5 +83,11 @@ export const terminalReducer = (state: TerminalState, action: TerminalAction): T
       return state.phase === "off"
         ? { ...state, phase: "booting" }
         : { ...state, phase: "off", pending: null };
+
+    case "showSection":
+      return { ...state, phase: "off", pending: null, requestedSection: action.anchor };
+
+    case "sectionShown":
+      return { ...state, requestedSection: null };
   }
 };

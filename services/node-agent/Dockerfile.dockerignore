@@ -1,0 +1,11 @@
+# Only what the image needs, so no env file or keystore can get into it.
+*
+!**/package.json
+!package-lock.json
+!packages
+!services/node-agent
+contracts/lib
+**/node_modules
+**/.env*
+**/.node-keys
+**/*.md

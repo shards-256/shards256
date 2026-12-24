@@ -4,7 +4,7 @@ import { useWaitForTransactionReceipt, useWriteContract } from "wagmi";
 
 export type ActionState = "idle" | "signing" | "confirming" | "success" | "error" | "rejected";
 
-const isUserRejection = (error: unknown): boolean =>
+export const isUserRejection = (error: unknown): boolean =>
   error instanceof Error && /reject|denied|cancel/i.test(`${error.name} ${error.message}`);
 
 /**

@@ -14,6 +14,7 @@ import { LaunchTracker, type LaunchStep } from "./LaunchTracker";
 import { OperatorDashboard } from "./OperatorDashboard";
 import { PoolForm } from "./PoolForm";
 import { RegisterForm } from "./RegisterForm";
+import { isOpenSlash, SlashCases } from "./SlashCases";
 import { StakeForm } from "./StakeForm";
 import { useLaunchState, type LaunchState, type OperatorContracts } from "./useLaunchState";
 
@@ -35,6 +36,7 @@ function completedStep(state: LaunchState): LaunchStep | null {
 function OperatorView({ address, contracts }: { address: Address; contracts: OperatorContracts }) {
   const launch = useLaunchState(address, contracts);
   const operator = useIndexer(["operator", address], () => indexer.operator(address), { refetchInterval: OPERATOR_POLL_MS });
+  const slashes = useIndexer(["slashes", address], () => indexer.slashes(address), { refetchInterval: OPERATOR_POLL_MS });
 
   if (launch.status !== "ok") return <DataState status={launch.status} />;
   if (operator.status === "loading" || operator.status === "unavailable") return <DataState status={operator.status} />;
@@ -56,17 +58,38 @@ function OperatorView({ address, contracts }: { address: Address; contracts: Ope
     <PoolForm factory={contracts.factory} templates={state.templates} />
   );
 
+  // An approval for a registered operator can only be for new keys.
+  const rotation = state.registered && state.approvedKeySet && (
+    <RegisterForm registry={contracts.registry} approvedKeySet={state.approvedKeySet} rotation />
+  );
+
+  const cases = slashes.status === "ok" ? slashes.data : [];
+  const openCases = cases.filter(isOpenSlash);
+  const urgent = openCases.length > 0 && <SlashCases cases={openCases} staking={contracts.staking} />;
+  const closed = <SlashCases cases={cases.filter((item) => !isOpenSlash(item))} staking={contracts.staking} />;
+
   if (live) {
     return (
       <div className={controls.stack}>
+        {urgent}
         {step}
+        {rotation}
         <OperatorDashboard status={record} />
+        {closed}
       </div>
     );
   }
+  const left = Boolean(step || rotation || cases.length > 0);
   return (
-    <div className={step ? controls.columns : undefined}>
-      {step}
+    <div className={left ? controls.columns : undefined}>
+      {left && (
+        <div className={controls.stack}>
+          {urgent}
+          {step}
+          {rotation}
+          {closed}
+        </div>
+      )}
       <LaunchTracker completed={completed} record={record} />
     </div>
   );

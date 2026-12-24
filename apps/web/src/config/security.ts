@@ -2,8 +2,8 @@ import type { WebConfig } from "@shards256/config";
 
 /**
  * HTTP security headers for every route. The Content-Security-Policy only allows the hosts the app
- * actually talks to: itself, the SHARDS256 API, the Robinhood Chain RPC, the Bitcoin explorer and, when
- * WalletConnect is configured, the wallet relay. Scripts stay first-party; pages cannot be framed by other sites.
+ * actually talks to: itself, the SHARDS256 API, the storage for encrypted files, the Robinhood Chain RPC,
+ * the Bitcoin explorer and, when WalletConnect is configured, the wallet relay. Scripts stay first-party; pages cannot be framed by other sites.
  */
 
 const WALLETCONNECT_CONNECT = [
@@ -35,6 +35,7 @@ function contentSecurityPolicy(config: WebConfig, isDev: boolean): string {
       "'self'",
       config.WEB_API_URL,
       config.WEB_RPC_URL,
+      config.SUPABASE_URL,
       // Receipt checks read the anchor transaction.
       new URL(config.BITCOIN_EXPLORER_URL).origin,
       ...(walletConnect ? WALLETCONNECT_CONNECT : []),

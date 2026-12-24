@@ -25,8 +25,10 @@ export const networkConfig = {
   bitcoinConfirmations: webConfig.BITCOIN_CONFIRMATIONS,
   /** SHARDS256 API: indexed pools, jobs, receipts, positions and operators, plus encrypted uploads. */
   apiUrl: webConfig.WEB_API_URL,
-  /** Files are encrypted in memory, so very large uploads would stall or crash the tab. */
+  /** Largest file before encryption. The API refuses anything above the same limit. */
   maxUploadBytes: webConfig.MAX_UPLOAD_BYTES,
+  /** Encrypted files go straight to Supabase Storage. Without its address, the browser blocks the upload. */
+  uploadsEnabled: webConfig.SUPABASE_URL !== undefined,
   /** Slippage choices offered when trading and the preselected one, as ratios. */
   slippageOptions: webConfig.WEB_SLIPPAGE_OPTIONS_BPS.map(bpsToRatio),
   defaultSlippage: bpsToRatio(webConfig.WEB_DEFAULT_SLIPPAGE_BPS),

@@ -4,14 +4,26 @@ export { hashAllocation, hashEpoch } from "./epoch.ts";
 export { hashManifest, matchesRegisteredKey } from "./manifest.ts";
 export { buildMerkleTree, EMPTY_MERKLE_ROOT, verifyMerkleProof, type MerkleTree } from "./merkle.ts";
 export { encodeMldsaVerifierKey } from "./mldsa-verifier-key.ts";
+export {
+  decodeNodeSecrets,
+  encodeNodeSecrets,
+  generateNodeSecrets,
+  hashKeySet,
+  hashRegistration,
+  nodePublicKeys,
+  nodeSigningKey,
+  statementWithoutTee,
+  type KeySet,
+  type NodeSecrets,
+} from "./node-keys.ts";
 export { hashNodeRequest } from "./node-request.ts";
+export { MIN_PASSPHRASE_LENGTH, openWithPassphrase, sealWithPassphrase } from "./passphrase.ts";
 export { CHUNK_BYTES, ciphertextBytes, openPayload, sealPayload } from "./payload.ts";
 export { hashReceipt } from "./receipt.ts";
 export {
   exportResultKey,
   generateEncryptionKeyPair,
   importResultKey,
-  MIN_PASSPHRASE_LENGTH,
   type EncryptionKeyPair,
 } from "./result-key.ts";
 export {
@@ -27,3 +39,4 @@ export {
   type HybridVerification,
   type MldsaKeyPair,
 } from "./signatures.ts";
+export { uploadMessage } from "./upload-message.ts";

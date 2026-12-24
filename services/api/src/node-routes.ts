@@ -4,23 +4,28 @@ import type { Hex } from "@shards256/types";
 import { z } from "zod";
 import type { Store } from "@shards256/db";
 import { RequestError } from "./http.ts";
+import { hexOf, HYBRID_KEM_KEY_BYTES, parse, parseJson } from "./parse.ts";
 import { recordHeartbeat } from "./queries/heartbeats.ts";
-import { failJob, listNodeJobs, readNodeKeys, startJob, storePublicKeys, storeReceipt } from "./queries/nodes.ts";
+import type { Results } from "./results.ts";
+import {
+  failJob,
+  listNodeJobs,
+  readNodeKeys,
+  ReceiptSignatureError,
+  recordRefusedReceipt,
+  startJob,
+  storePublicKeys,
+  storeReceipt,
+  type SignedNodeRequest,
+} from "./queries/nodes.ts";
 
 /** Limits how long a recorded request can be sent again. Every route below can take a repeat. */
 const MAX_CLOCK_DIFFERENCE_SECONDS = 60;
 const MAX_REASON_LENGTH = 500;
 const ML_DSA_44_SIGNATURE_BYTES = 2_420;
 const ML_DSA_44_KEY_BYTES = 1_312;
-/** ML-KEM-768 key followed by an X25519 key. */
-const HYBRID_KEM_KEY_BYTES = 1_216;
 const ECDSA_SIGNATURE_BYTES = 65;
 
-const hexOf = (bytes: number) =>
-  z
-    .string()
-    .regex(new RegExp(`^0x[\\da-fA-F]{${bytes * 2}}$`), { error: `must be ${bytes} bytes as 0x hex` })
-    .transform((value) => value.toLowerCase() as Hex);
 const secondsField = z.int().nonnegative();
 const signatureSchema = z.strictObject({ mldsa: hexOf(ML_DSA_44_SIGNATURE_BYTES), ecdsa: hexOf(ECDSA_SIGNATURE_BYTES) });
 
@@ -58,6 +63,7 @@ export interface NodeRouteOptions {
   operatorRegistry: Hex;
   jobMarket: Hex;
   heartbeatSeconds: number;
+  results: Results;
 }
 
 export interface NodeCall {
@@ -69,25 +75,8 @@ export interface NodeCall {
   body: Buffer;
 }
 
-function parse<Schema extends z.ZodType>(schema: Schema, value: unknown): z.output<Schema> {
-  const result = schema.safeParse(value);
-  if (result.success) return result.data;
-  const issue = result.error.issues[0]!;
-  throw new RequestError(400, `${issue.path.join(".") || "body"}: ${issue.message}`);
-}
-
-function parseJson<Schema extends z.ZodType>(schema: Schema, body: Buffer): z.output<Schema> {
-  let value: unknown;
-  try {
-    value = JSON.parse(body.toString("utf8"));
-  } catch {
-    throw new RequestError(400, "The body is not valid JSON");
-  }
-  return parse(schema, value);
-}
-
-/** Returns the operator whose two registered node keys signed this request. */
-async function authenticate({ store, chainId, operatorRegistry }: NodeRouteOptions, call: NodeCall): Promise<Hex> {
+/** Accepts a request that both registered node keys of an operator signed. */
+async function readSignedRequest({ store, chainId, operatorRegistry }: NodeRouteOptions, call: NodeCall): Promise<SignedNodeRequest> {
   const headers = parse(headerSchema, call.headers);
   const operator = headers["x-shards256-operator"];
   const sentAt = headers["x-shards256-sent-at"];
@@ -107,14 +96,16 @@ async function authenticate({ store, chainId, operatorRegistry }: NodeRouteOptio
   });
   const signature = { mldsa: headers["x-shards256-mldsa"], ecdsa: headers["x-shards256-ecdsa"] };
   if (!isHybridValid(await verifyHybrid(signature, digest, keys))) throw new RequestError(401, "The request signature is not valid");
-  return operator;
+  return { operator, path: call.path, sentAt, body: call.body, mldsaPublicKey: keys.mldsaPublicKey, signature };
 }
+
+const authenticate = async (options: NodeRouteOptions, call: NodeCall): Promise<Hex> => (await readSignedRequest(options, call)).operator;
 
 /** Handles everything under /node. Returns the response body, or undefined when no route matches. */
 export async function handleNodeCall(options: NodeRouteOptions, call: NodeCall): Promise<unknown> {
-  const { store } = options;
+  const { store, results } = options;
   const [resource, id, ...rest] = call.segments;
-  const route = rest.length === 0 ? `${call.method} ${resource}${id === undefined ? "" : "/:id"}` : null;
+  const route = `${call.method} ${[resource, ...(id === undefined ? [] : [":id"]), ...rest].join("/")}`;
 
   switch (route) {
     case "POST keys": {
@@ -140,10 +131,28 @@ export async function handleNodeCall(options: NodeRouteOptions, call: NodeCall):
       );
       return { ok: true };
     }
-    case "POST receipts": {
+    case "GET jobs/:id/input": {
       const operator = await authenticate(options, call);
+      return results.readInput(operator, parse(hexOf(32), id));
+    }
+    case "POST jobs/:id/result": {
+      const operator = await authenticate(options, call);
+      return results.request(operator, parse(hexOf(32), id), call.body);
+    }
+    case "POST jobs/:id/result/verify": {
+      const operator = await authenticate(options, call);
+      await results.verify(operator, parse(hexOf(32), id), call.body);
+      return { ok: true };
+    }
+    case "POST receipts": {
+      const request = await readSignedRequest(options, call);
       const receipt = parseJson(receiptSchema, call.body);
-      await store.write((sql) => storeReceipt(sql, operator, receipt, options));
+      try {
+        await store.write((sql) => storeReceipt(sql, request.operator, receipt, options));
+      } catch (error) {
+        if (error instanceof ReceiptSignatureError) await store.write((sql) => recordRefusedReceipt(sql, receipt.body.jobId, request));
+        throw error;
+      }
       return { ok: true };
     }
     default:

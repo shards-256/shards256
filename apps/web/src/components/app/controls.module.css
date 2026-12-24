@@ -48,6 +48,11 @@
   font-size: var(--text-sm);
 }
 
+.textarea {
+  padding-block: var(--space-3);
+  resize: vertical;
+}
+
 .mono {
   font-family: var(--font-mono);
 }

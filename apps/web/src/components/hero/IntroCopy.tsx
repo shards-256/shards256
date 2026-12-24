@@ -7,7 +7,12 @@ function Segment({ segment }: { segment: IntroSegment }) {
     case "brand":
       return <span className={styles.brand}>{segment.text}</span>;
     case "command":
-      return <CommandLink command={segment.command}>{segment.text}</CommandLink>;
+      return (
+        <span className={styles.command}>
+          <CommandLink command={segment.command}>{segment.text}</CommandLink>
+          {segment.after}
+        </span>
+      );
     case "text":
       return <>{segment.text}</>;
   }

@@ -1,4 +1,3 @@
-import { JOB_TEMPLATE_IDS } from "@shards256/types";
 import { z } from "zod";
 import {
   addressField,
@@ -6,8 +5,8 @@ import {
   bytes32Field,
   certificateField,
   databaseUrlField,
+  imageDigestField,
   integerField,
-  listField,
   portField,
   publicOriginField,
   schemaNameField,
@@ -56,6 +55,11 @@ export const apiEnvSchema = z
     ...chainFields,
     BITCOIN_CONFIRMATIONS: integerField,
     MAX_UPLOAD_BYTES: integerField,
+    SUPABASE_URL: publicOriginField,
+    /** SECRET. Bypasses every access rule of the Supabase project. */
+    SUPABASE_SECRET_KEY: z.string(),
+    /** Private bucket for encrypted payloads. */
+    SUPABASE_STORAGE_BUCKET: z.string(),
     /** The only origin that may call the API from a browser. */
     WEB_SITE_URL: publicOriginField,
   })
@@ -84,25 +88,40 @@ export const orchestratorEnvSchema = z
     PROTOCOL_MLDSA_SEED: bytes32Field,
     /** SECRET. This account also sends the transactions, so it needs ETH for gas. */
     PROTOCOL_ECDSA_PRIVATE_KEY: bytes32Field,
+    /** SECRET. Key of SLASHER_ADDRESS. It proposes slashes, so it needs ETH for gas too. */
+    SLASHER_PRIVATE_KEY: bytes32Field,
   })
   .superRefine(checkNetwork)
   .superRefine(checkDatabase);
 
+const nodeIdentityFields = {
+  NODE_AGENT_OPERATOR_ADDRESS: addressField,
+  CONTRACT_OPERATOR_REGISTRY_ADDRESS: addressField,
+  NODE_AGENT_KEYSTORE_PATH: z.string(),
+  /** SECRET. Opens the keystore file. */
+  NODE_AGENT_KEYSTORE_PASSPHRASE: z.string(),
+};
+
+/** For the key commands, which run before the operator is registered. */
+export const nodeKeysEnvSchema = z
+  .object({ ...networkFields, ...nodeIdentityFields, NODE_AGENT_TEE_ENABLED: booleanField })
+  .superRefine(checkNetwork)
+  .superRefine((env, context) => {
+    if (env.APP_ENV === "mainnet" && !env.NODE_AGENT_TEE_ENABLED) {
+      context.addIssue({ code: "custom", path: ["NODE_AGENT_TEE_ENABLED"], message: "must be true on mainnet" });
+    }
+  });
+
+/** A node belongs to its operator, so it only uses the public endpoints that the web app uses too. */
 export const nodeAgentEnvSchema = z
   .object({
     ...networkFields,
-    NODE_AGENT_OPERATOR_ADDRESS: addressField,
-    NODE_AGENT_POOL_ID: bytes32Field,
-    NODE_AGENT_SUPPORTED_TEMPLATES: listField.pipe(
-      z
-        .array(
-          z.enum(JOB_TEMPLATE_IDS, {
-            error: "contains an unknown job template",
-          }),
-        )
-        .min(1, { error: "must list at least one job template" }),
-    ),
-    NODE_AGENT_TEE_ENABLED: booleanField,
+    ...nodeIdentityFields,
+    WEB_API_URL: publicOriginField,
+    WEB_RPC_URL: publicOriginField,
+    CONTRACT_JOB_MARKET_ADDRESS: addressField,
+    /** Optional: container image that runs the jobs. Without it, the node only reports that it is up. */
+    NODE_AGENT_RUNNER_IMAGE: imageDigestField.optional(),
   })
   .superRefine(checkNetwork);
 
@@ -110,4 +129,5 @@ export type DatabaseEnv = Pick<z.output<typeof databaseEnvSchema>, keyof typeof 
 export type ApiEnv = z.output<typeof apiEnvSchema>;
 export type IndexerEnv = z.output<typeof indexerEnvSchema>;
 export type OrchestratorEnv = z.output<typeof orchestratorEnvSchema>;
+export type NodeKeysEnv = z.output<typeof nodeKeysEnvSchema>;
 export type NodeAgentEnv = z.output<typeof nodeAgentEnvSchema>;

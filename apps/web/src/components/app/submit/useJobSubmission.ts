@@ -1,17 +1,20 @@
 "use client";
 
-import { hashManifest, matchesRegisteredKey, sealPayload } from "@shards256/crypto";
-import type { JobTemplateId, PayloadManifest } from "@shards256/types";
+import { hashManifest, matchesRegisteredKey, uploadMessage } from "@shards256/crypto";
+import type { JobTemplateId } from "@shards256/types";
 import { useState } from "react";
 import { parseEventLogs, stringToHex, type Address, type Hex } from "viem";
+import { useSignMessage } from "wagmi";
 import { contractAddresses, networkConfig } from "@/config/network";
 import { jobMarketAbi } from "@shards256/contracts-sdk";
-import { useContractAction } from "@/lib/contracts/useContractAction";
+import { isUserRejection, useContractAction } from "@/lib/contracts/useContractAction";
 import { indexer } from "@/lib/indexer/client";
+import { sealFile, type SealedFile } from "@/lib/uploads/seal-file";
+import { UploadError, uploadFile } from "@/lib/uploads/upload-file";
 
 /** Client-side phases before the job reaches the network. After escrow, the indexer reports progress. */
 export type SubmitPhase = "idle" | "verifying" | "encrypting" | "uploading" | "escrow" | "submitted" | "error";
-export type SubmitError = "noKey" | "keyMismatch" | "encrypt" | "upload" | "rejected" | "failed";
+export type SubmitError = "noKey" | "keyMismatch" | "encrypt" | "signature" | "uploadLimit" | "poolClosed" | "upload" | "rejected" | "failed";
 
 interface SubmitInput {
   poolId: Hex;
@@ -23,6 +26,7 @@ interface SubmitInput {
 }
 
 const BYTES32 = 32;
+const UPLOAD_ERRORS = { limit: "uploadLimit", poolClosed: "poolClosed", failed: "upload" } as const satisfies Record<UploadError["reason"], SubmitError>;
 
 /** The API serves the key, so a malformed one is treated like a mismatch. */
 function isRegisteredKey(publicKey: Hex, registeredHash: Hex): boolean {
@@ -37,6 +41,7 @@ export function useJobSubmission() {
   const [phase, setPhase] = useState<SubmitPhase>("idle");
   const [error, setError] = useState<SubmitError | null>(null);
   const action = useContractAction();
+  const { signMessageAsync } = useSignMessage();
 
   const fail = (reason: SubmitError) => {
     setError(reason);
@@ -57,23 +62,26 @@ export function useJobSubmission() {
 
     // 2. Encrypt in the browser, bound to this chain, contract, pool, client and result key.
     setPhase("encrypting");
-    const parts: Blob[] = [];
-    let manifest: PayloadManifest;
+    let sealed: SealedFile;
     try {
-      manifest = await sealPayload({
+      sealed = await sealFile({
         source: file,
         recipientPublicKey: mlkemPublicKey,
         binding: { purpose: "input", chainId: networkConfig.chain.id, jobMarket, poolId, template, client, resultPublicKey },
-        write: (chunk) => void parts.push(new Blob([chunk])),
       });
     } catch {
       return fail("encrypt");
     }
 
-    // 3. Upload ciphertext only.
+    // 3. Upload ciphertext only. The wallet signs, so nobody else can use up this wallet's uploads.
     setPhase("uploading");
-    const upload = await indexer.uploadPayload(new Blob(parts), manifest);
-    if (upload.status !== "ok") return fail("upload");
+    const manifestHash = hashManifest(sealed.manifest);
+    let uri: string;
+    try {
+      uri = await uploadFile(sealed, await signMessageAsync({ account: client, message: uploadMessage(manifestHash) }));
+    } catch (cause) {
+      return fail(cause instanceof UploadError ? UPLOAD_ERRORS[cause.reason] : isUserRejection(cause) ? "signature" : "upload");
+    }
 
     // 4. submitJob() with payment into escrow. The recorded hash covers the whole manifest.
     setPhase("escrow");
@@ -81,7 +89,7 @@ export function useJobSubmission() {
       address: jobMarket,
       abi: jobMarketAbi,
       functionName: "submitJob",
-      args: [poolId, stringToHex(template, { size: BYTES32 }), hashManifest(manifest), upload.data.uri],
+      args: [poolId, stringToHex(template, { size: BYTES32 }), manifestHash, uri],
       value: paymentWei,
     });
   };

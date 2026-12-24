@@ -20,6 +20,10 @@
   letter-spacing: 0.04em;
 }
 
+.command {
+  white-space: nowrap;
+}
+
 .support {
   max-width: 34rem;
   margin: var(--space-8) 0 0;

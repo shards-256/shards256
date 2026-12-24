@@ -162,7 +162,7 @@ const operators: DocsChapter = {
       id: "identity",
       title: "Post-quantum node identity",
       blocks: [
-        { kind: "text", text: "On registration the node agent generates three keypairs inside the enclave:" },
+        { kind: "text", text: "The operator creates three keypairs on the node. They stay in an encrypted keystore file:" },
         {
           kind: "list",
           items: [
@@ -195,11 +195,106 @@ const operators: DocsChapter = {
             "Signs hybrid receipts; private keys stay in sealed storage",
           ],
         },
-        { kind: "text", text: "The node agent is in development and is not released yet.", tone: "muted" },
+        { kind: "text", text: "Keys, heartbeats, GPU detection and running jobs work today, with a container image that the operator chooses. The GPU benchmark, TEE attestation and official images are still in development.", tone: "muted" },
+      ],
+    },
+    {
+      id: "runner-image",
+      title: "Runner image",
+      blocks: [
+        {
+          kind: "text",
+          text: "Set NODE_AGENT_RUNNER_IMAGE to an image with its digest, like ghcr.io/team/image@sha256:... The node starts one container per job, with all GPUs and without a network.",
+        },
+        {
+          kind: "list",
+          items: [
+            "Read the client's data from /job/input",
+            "Write the result to the single file /job/output/result",
+            "JOB_TEMPLATE holds the workload of the pool, such as general-inference",
+            "Exit with 0. Any other code reports the job as failed",
+            "Put the model in the image, because nothing can be downloaded while a job runs",
+          ],
+        },
+        {
+          kind: "text",
+          text: "Without an image the node only reports that it is online and takes no jobs. A finished job is kept on disk until the API has its result and receipt.",
+          tone: "muted",
+        },
+      ],
+    },
+    {
+      id: "register",
+      title: "Create and register node keys",
+      blocks: [
+        {
+          kind: "code",
+          code: "npm run keys:testnet -- init\nnpm run keys:testnet -- register-info\nnpm run start:testnet",
+        },
+        {
+          kind: "list",
+          items: [
+            "init creates the keystore. Back up the file and its passphrase: nobody can restore them for you",
+            "register-info writes a registration file without secrets, and prints the values for the Operator page",
+            "The SHARDS256 team checks the file and approves exactly those keys for your wallet",
+            "Then you register the keys on the Operator page with the same wallet",
+            "start sends the public keys and a signed heartbeat, so the dashboard shows the node as online",
+            "rotate adds new keys. They need a new approval before they replace the old ones",
+          ],
+        },
+        {
+          kind: "text",
+          text: "On testnet a node without a TEE can register. Its attestation is a plain statement that it has none. Mainnet requires a TEE report.",
+          tone: "muted",
+        },
+      ],
+    },
+    {
+      id: "docker",
+      title: "Run the node on a GPU server",
+      blocks: [
+        {
+          kind: "text",
+          text: "The server needs Linux, the NVIDIA driver, Docker and the NVIDIA Container Toolkit. Build the image from the root of the repository, and keep the settings of the node in node.env.",
+        },
+        {
+          kind: "code",
+          code: `docker build -f services/node-agent/Dockerfile -t shards256-node .
+mkdir -p "$HOME/shards256"
+docker run -d --name shards256-node --init --restart unless-stopped --gpus all \\
+  --user "$(id -u):$(id -g)" --group-add "$(stat -c %g /var/run/docker.sock)" \\
+  -v /var/run/docker.sock:/var/run/docker.sock \\
+  -v "$HOME/shards256:$HOME/shards256" \\
+  --env-file node.env shards256-node`,
+        },
+        {
+          kind: "list",
+          items: [
+            "NODE_AGENT_KEYSTORE_PATH must be a full path in the mounted folder, such as /home/ubuntu/shards256/node.json",
+            "The folder has the same path inside and outside the container, because the server starts the job containers",
+            "For the key commands, replace -d, --name and --restart with --rm, and add node src/keys.ts init after the image name",
+            "Access to the Docker socket is as good as root access, so use a server that does nothing else",
+          ],
+        },
       ],
     },
     { id: "badge", title: "PQ-Secured badge", blocks: [{ kind: "text", text: pqSecuredBadge }] },
-    { id: "slashing", title: "Slashing conditions", blocks: [{ kind: "list", items: slashingConditions }] },
+    {
+      id: "slashing",
+      title: "Slashing conditions",
+      blocks: [
+        { kind: "list", items: slashingConditions },
+        {
+          kind: "text",
+          text: "A missed deadline costs what the job would have paid. A receipt with a wrong signature or attestation costs the required stake. The hash of the evidence is recorded onchain.",
+        },
+        {
+          kind: "text",
+          text: "The Operator page shows every case with its evidence, and you can contest it there. An arbiter with a separate wallet decides. Without a decision in time the case is dismissed. A deadline doesn't count when the node reported a failure in time, was busy with another job, or never got the input.",
+          tone: "muted",
+        },
+      ],
+    },
   ],
 };
 

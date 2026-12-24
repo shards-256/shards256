@@ -8,6 +8,7 @@ import { connectChain } from "./chain.ts";
 import { checkNewReceipts } from "./check-receipts.ts";
 import { advanceEpoch, type EpochOptions } from "./epochs.ts";
 import { closeJobs, settleJobs } from "./settlement.ts";
+import { handleSlashes, type SlashingOptions } from "./slashing.ts";
 
 const POLL_INTERVAL_MS = 5_000;
 
@@ -19,9 +20,11 @@ const chain = connectChain({
   chainId: env.CHAIN_ID,
   jobMarket: env.CONTRACT_JOB_MARKET_ADDRESS,
   operatorRegistry: env.CONTRACT_OPERATOR_REGISTRY_ADDRESS,
+  operatorStaking: env.CONTRACT_OPERATOR_STAKING_ADDRESS,
   epochVerifier: env.CONTRACT_EPOCH_VERIFIER_ADDRESS,
   revenueSplitter: env.CONTRACT_REVENUE_SPLITTER_ADDRESS,
   privateKey: env.PROTOCOL_ECDSA_PRIVATE_KEY,
+  slasherPrivateKey: env.SLASHER_PRIVATE_KEY,
 });
 const domain = {
   chainId: env.CHAIN_ID,
@@ -46,12 +49,23 @@ const epochOptions: EpochOptions = {
     ecdsaPrivateKey: env.PROTOCOL_ECDSA_PRIVATE_KEY,
   },
 };
+const slashingOptions: SlashingOptions = {
+  store,
+  chain,
+  domain: {
+    chainId: env.CHAIN_ID,
+    jobMarket: env.CONTRACT_JOB_MARKET_ADDRESS,
+    operatorRegistry: env.CONTRACT_OPERATOR_REGISTRY_ADDRESS,
+    operatorStaking: env.CONTRACT_OPERATOR_STAKING_ADDRESS,
+  },
+};
 
 const TASKS = {
   "check receipts": () => checkNewReceipts(store, chain, domain),
   "advance the epoch": () => advanceEpoch(epochOptions),
   "settle jobs": () => settleJobs(store, chain, domain),
   "close jobs": () => closeJobs(store, chain),
+  "handle slashes": () => handleSlashes(slashingOptions),
 };
 
 const stopping = new AbortController();

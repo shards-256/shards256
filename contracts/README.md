@@ -65,6 +65,10 @@ npm --workspace=@shards256/contracts run deploy:testnet -- --broadcast   # sends
 
 Amounts are in wei or in the smallest Rune unit, shares in basis points. `script/Deploy.s.sol` shows which contract uses which value.
 
+## Approving an operator
+
+An operator sends the file that `register-info` wrote (see `services/node-agent/src/keys.ts`). `npm run approve:testnet -- <file>` checks its signatures and prints the call; `--broadcast` sends it with `OPERATOR_APPROVER_PRIVATE_KEY`. The script cannot judge a TEE report, so review that first.
+
 ## Governance
 
 - `src/governance/ProtocolTimelock.sol` administers every contract and owns every proxy. The multisig proposes, cancels and executes; nothing skips the delay.

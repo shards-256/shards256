@@ -27,6 +27,9 @@ export const formatPercent = (ratio: number, digits = 1): string => `${(ratio * 
 
 export const formatNumber = (value: number): string => new Intl.NumberFormat("en").format(value);
 
+/** Date and time in the time zone of the reader. */
+export const formatTime = (iso: string): string => new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "medium" }).format(new Date(iso));
+
 const KB = 1024;
 const BYTE_UNITS = ["B", "KB", "MB", "GB"] as const;
 
