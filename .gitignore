@@ -44,3 +44,7 @@ yarn-debug.log*
 pnpm-debug.log*
 tmp/
 temp/
+
+# Node agent local keystore & registration artifacts
+services/node-agent/node-keystore.json
+services/node-agent/registration-*.json
