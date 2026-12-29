@@ -1,8 +1,8 @@
 import { isHex, size, stringToHex, type Hex } from "viem";
 
 /** Limits of OperatorRegistry and PoolFactory, in bytes. */
-const MAX_GPU_BYTES = 128;
-const MAX_REGION_BYTES = 64;
+export const MAX_GPU_BYTES = 128;
+export const MAX_REGION_BYTES = 64;
 const MAX_POOL_NAME_BYTES = 64;
 const HASH_BYTES = 32;
 /** Uncompressed secp256k1 key, which starts with 04. */

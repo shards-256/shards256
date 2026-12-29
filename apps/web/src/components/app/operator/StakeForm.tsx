@@ -83,7 +83,7 @@ export function StakeForm({ staking, account, state }: StakeFormProps) {
           </p>
         )}
         <ActionButton state={action.state} label={copy.submit} disabled={problem !== null || !balance} />
-        <ActionResult state={action.state} hash={action.hash} />
+        <ActionResult state={action.state} hash={action.hash} errorMessage={action.errorMessage} />
       </form>
     </Panel>
   );

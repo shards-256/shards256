@@ -87,7 +87,7 @@ function ContestForm({ caseId, staking }: { caseId: string; staking: Address }) 
         <span className={controls.hint}>{copy.statementHint}</span>
       </label>
       <ActionButton state={action.state} label={copy.contest} disabled={!statement.trim()} />
-      <ActionResult state={action.state} hash={action.hash} success={copy.contested} />
+      <ActionResult state={action.state} hash={action.hash} errorMessage={action.errorMessage} success={copy.contested} />
     </form>
   );
 }

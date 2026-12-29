@@ -78,7 +78,7 @@ const cryptography: DocsChapter = {
       blocks: [
         {
           kind: "text",
-          text: "The web app is served through Cloudflare, which offers the hybrid X25519MLKEM768 key exchange to browsers that support it. Job data does not depend on it: a payload is encrypted with ML-KEM-768 + X25519 before it leaves the browser.",
+          text: "Network transport uses TLS 1.3 with hybrid post-quantum key exchange (X25519MLKEM768) where supported. Job data does not rely on transport alone: every payload is sealed with ML-KEM-768 + X25519 before it leaves the browser.",
         },
       ],
     },
@@ -200,80 +200,57 @@ const operators: DocsChapter = {
     },
     {
       id: "runner-image",
-      title: "Runner image",
+      title: "Workload isolation",
       blocks: [
         {
           kind: "text",
-          text: "Set NODE_AGENT_RUNNER_IMAGE to an image with its digest, like ghcr.io/team/image@sha256:... The node starts one container per job, with all GPUs and without a network.",
+          text: "Each job runs inside an isolated, network-disabled GPU container pinned by an immutable image digest.",
         },
         {
           kind: "list",
           items: [
-            "Read the client's data from /job/input",
-            "Write the result to the single file /job/output/result",
-            "JOB_TEMPLATE holds the workload of the pool, such as general-inference",
-            "Exit with 0. Any other code reports the job as failed",
-            "Put the model in the image, because nothing can be downloaded while a job runs",
+            "Inputs and models are pre-packaged or mounted read-only; outbound network access is disabled during execution",
+            "Outputs are sealed back to the client's result key before leaving the node",
+            "Nodes without an active runner image remain in standby and do not accept jobs",
           ],
-        },
-        {
-          kind: "text",
-          text: "Without an image the node only reports that it is online and takes no jobs. A finished job is kept on disk until the API has its result and receipt.",
-          tone: "muted",
         },
       ],
     },
     {
       id: "register",
-      title: "Create and register node keys",
+      title: "Node registration & lifecycle",
       blocks: [
-        {
-          kind: "code",
-          code: "npm run keys:testnet -- init\nnpm run keys:testnet -- register-info\nnpm run start:testnet",
-        },
         {
           kind: "list",
           items: [
-            "init creates the keystore. Back up the file and its passphrase: nobody can restore them for you",
-            "register-info writes a registration file without secrets, and prints the values for the Operator page",
-            "On testnet you choose the file on the Operator page and sign a message, and the keys are approved for your wallet automatically. On mainnet the SHARDS256 team reviews the file first",
-            "Then you register the keys on the Operator page with the same wallet",
-            "start sends the public keys and a signed heartbeat, so the dashboard shows the node as online",
-            "rotate adds new keys. They need a new approval before they replace the old ones",
+            "Generate your node's hybrid post-quantum keypairs (ML-DSA-44, ML-KEM-768, ECDSA) inside an encrypted keystore, then export a registration-<hash>.json file (public keys and attestation only, no secrets)",
+            "On testnet, you can either upload registration-<hash>.json or click Generate keys directly on the Operator page, then sign a message to request self-service approval",
+            "On mainnet, submit your registration-<hash>.json file for verification before registering on-chain",
+            "Register the approved keys with the matching operator wallet, stake the minimum collateral, and create a pool",
+            "Active nodes send signed heartbeats and can rotate keys at any time with a fresh approval",
           ],
         },
         {
           kind: "text",
-          text: "On testnet a node without a TEE can register. Its attestation is a plain statement that it has none. Mainnet requires a TEE report.",
+          text: "Mainnet requires hardware TEE attestation. Testnet allows non-TEE nodes for integration testing.",
           tone: "muted",
         },
       ],
     },
     {
       id: "docker",
-      title: "Run the node on a GPU server",
+      title: "Operator host requirements",
       blocks: [
         {
           kind: "text",
-          text: "The server needs Linux, the NVIDIA driver, Docker and the NVIDIA Container Toolkit. Build the image from the root of the repository, and keep the settings of the node in node.env.",
-        },
-        {
-          kind: "code",
-          code: `docker build -f services/node-agent/Dockerfile -t shards256-node .
-mkdir -p "$HOME/shards256"
-docker run -d --name shards256-node --init --restart unless-stopped --gpus all \\
-  --user "$(id -u):$(id -g)" --group-add "$(stat -c %g /var/run/docker.sock)" \\
-  -v /var/run/docker.sock:/var/run/docker.sock \\
-  -v "$HOME/shards256:$HOME/shards256" \\
-  --env-file node.env shards256-node`,
+          text: "Operator nodes run on dedicated Linux GPU hosts with Docker and the NVIDIA Container Toolkit in an isolated environment.",
         },
         {
           kind: "list",
           items: [
-            "NODE_AGENT_KEYSTORE_PATH must be a full path in the mounted folder, such as /home/ubuntu/shards256/node.json",
-            "The folder has the same path inside and outside the container, because the server starts the job containers",
-            "For the key commands, replace -d, --name and --restart with --rm, and add node src/keys.ts init after the image name",
-            "Access to the Docker socket is as good as root access, so use a server that does nothing else",
+            "Run the node daemon on a dedicated host separated from other workloads",
+            "Keep the encrypted keystore and its passphrase backed up offline",
+            "Restrict inbound and outbound host firewall rules to required protocol traffic only",
           ],
         },
       ],

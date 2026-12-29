@@ -249,8 +249,11 @@ export const operatorCopy = {
     file: {
       label: "Registration file",
       choose: "Choose file",
+      generateTestnet: "Generate keys",
+      generating: "Generating keys...",
       hint: "register-info writes this file on your node. It holds no secrets.",
       loaded: "Keys filled in from the file",
+      generated: "Keys generated and filled in",
       invalidFile: "This is not a registration file. Choose the one that register-info wrote.",
       otherWallet: "This file was made for another wallet. Connect that wallet, or run register-info again with this one.",
     },

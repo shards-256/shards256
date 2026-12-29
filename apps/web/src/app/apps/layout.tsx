@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { AppShell } from "@/components/app/AppShell";
+import { TxModalProvider } from "@/components/app/TxModalProvider";
 import { siteConfig } from "@/config/site";
 
 export const metadata: Metadata = {
@@ -8,5 +9,9 @@ export const metadata: Metadata = {
 };
 
 export default function AppsLayout({ children }: LayoutProps<"/apps">) {
-  return <AppShell>{children}</AppShell>;
+  return (
+    <TxModalProvider>
+      <AppShell>{children}</AppShell>
+    </TxModalProvider>
+  );
 }

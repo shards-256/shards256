@@ -12,10 +12,19 @@ interface TextFieldProps {
   hint?: string;
   placeholder?: string;
   mono?: boolean;
+  options?: readonly string[];
+  maxBytes?: number;
 }
 
-export function TextField({ label, value, onChange, error, hint, placeholder, mono }: TextFieldProps) {
+const utf8Bytes = (text: string): number => new TextEncoder().encode(text.trim()).length;
+
+export function TextField({ label, value, onChange, error, hint, placeholder, mono, options, maxBytes }: TextFieldProps) {
   const errorId = useId();
+  const listId = useId();
+  const byteCount = maxBytes !== undefined ? utf8Bytes(value) : undefined;
+  const limitHint = maxBytes !== undefined ? `${byteCount} / ${maxBytes} bytes` : undefined;
+  const displayHint = [hint, limitHint].filter(Boolean).join(" · ");
+
   return (
     <label className={controls.field}>
       <span className={controls.label}>{label}</span>
@@ -23,18 +32,27 @@ export function TextField({ label, value, onChange, error, hint, placeholder, mo
         className={cn(controls.input, mono && controls.mono)}
         value={value}
         placeholder={placeholder}
+        list={options ? listId : undefined}
+        maxLength={maxBytes}
         autoComplete="off"
         spellCheck={false}
         aria-invalid={Boolean(error)}
         aria-describedby={error ? errorId : undefined}
         onChange={(event) => onChange(event.target.value)}
       />
+      {options && (
+        <datalist id={listId}>
+          {options.map((option) => (
+            <option key={option} value={option} />
+          ))}
+        </datalist>
+      )}
       {error ? (
         <span id={errorId} className={controls.error}>
           {operatorCopy.errors[error]}
         </span>
       ) : (
-        hint && <span className={controls.hint}>{hint}</span>
+        displayHint && <span className={controls.hint}>{displayHint}</span>
       )}
     </label>
   );

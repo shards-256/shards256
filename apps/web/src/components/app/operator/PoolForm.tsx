@@ -85,7 +85,7 @@ export function PoolForm({ factory, templates }: { factory: Address; templates: 
             </div>
           </fieldset>
           <ActionButton state={action.state} label={copy.submit} />
-          <ActionResult state={action.state} hash={action.hash} />
+          <ActionResult state={action.state} hash={action.hash} errorMessage={action.errorMessage} />
         </form>
       )}
     </Panel>

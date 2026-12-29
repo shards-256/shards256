@@ -211,7 +211,12 @@ function TradeForm({ curve, rune, divisibility, ticker, side, router, account }:
       </button>
 
       {/* A finished approval is only a step, so it shows no success message. */}
-      <ActionResult state={active === approval && approval.state === "success" ? "idle" : active.state} hash={active.hash} success={tradeCopy.success} />
+      <ActionResult
+        state={active === approval && approval.state === "success" ? "idle" : active.state}
+        hash={active.hash}
+        errorMessage={active.errorMessage}
+        success={tradeCopy.success}
+      />
     </form>
   );
 }

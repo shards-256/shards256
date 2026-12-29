@@ -1,7 +1,15 @@
 "use client";
 
 import { operatorRegistryAbi } from "@shards256/contracts-sdk";
-import { hashKeySet } from "@shards256/crypto";
+import {
+  generateNodeSecrets,
+  hashKeySet,
+  hashRegistration,
+  nodePublicKeys,
+  nodeSigningKey,
+  signHybrid,
+  statementWithoutTee,
+} from "@shards256/crypto";
 import type { NodeRegistration } from "@shards256/types";
 import Link from "next/link";
 import { useId, useState, type FormEvent } from "react";
@@ -19,7 +27,15 @@ import { ApprovalRequestForm } from "./ApprovalRequestForm";
 import styles from "./Operator.module.css";
 import { TextField } from "./TextField";
 import { useLaunchAction } from "./useLaunchAction";
-import { validateKeys, validateProfile, type FieldErrors, type KeyValues, type ProfileValues } from "./validation";
+import {
+  MAX_GPU_BYTES,
+  MAX_REGION_BYTES,
+  validateKeys,
+  validateProfile,
+  type FieldErrors,
+  type KeyValues,
+  type ProfileValues,
+} from "./validation";
 
 const { fields, hexHint, ...copy } = operatorCopy.register;
 
@@ -32,11 +48,28 @@ interface FieldRow {
   mono?: boolean;
   placeholder?: string;
   hint?: string;
+  options?: readonly string[];
+  maxBytes?: number;
 }
 
+const GPU_OPTIONS = [
+  "1x RTX 4090 24GB",
+  "2x RTX 4090 24GB",
+  "1x A100 80GB",
+  "4x A100 80GB",
+  "8x A100 80GB",
+  "1x H100 80GB",
+  "4x H100 80GB",
+  "8x H100 80GB",
+  "8x H200 141GB",
+  "8x B200 192GB",
+] as const;
+
+const REGION_OPTIONS = ["us-east", "us-west", "eu-west", "eu-central", "ap-southeast", "ap-northeast"] as const;
+
 const PROFILE_ROWS: readonly FieldRow[] = [
-  { name: "gpu", placeholder: fields.gpuPlaceholder },
-  { name: "region", placeholder: fields.regionPlaceholder },
+  { name: "gpu", placeholder: fields.gpuPlaceholder, options: GPU_OPTIONS, maxBytes: MAX_GPU_BYTES, hint: "Select or type" },
+  { name: "region", placeholder: fields.regionPlaceholder, options: REGION_OPTIONS, maxBytes: MAX_REGION_BYTES, hint: "Select or type" },
 ];
 const KEY_ROWS: readonly FieldRow[] = [
   { name: "ecdsaKey", mono: true, hint: hexHint },
@@ -58,6 +91,8 @@ export function RegisterForm({ account, registry, approvedKeySet, rotation = fal
   const [values, setValues] = useState(EMPTY);
   const [touched, setTouched] = useState(false);
   const [registration, setRegistration] = useState<NodeRegistration | null>(null);
+  const [generated, setGenerated] = useState(false);
+  const [generating, setGenerating] = useState(false);
   const [fileError, setFileError] = useState<"invalidFile" | "otherWallet" | null>(null);
   const fileInputId = useId();
   const action = useLaunchAction();
@@ -78,8 +113,37 @@ export function RegisterForm({ account, registry, approvedKeySet, rotation = fal
     const content = await readRegistration(file);
     const error = !content ? "invalidFile" : isAddressEqual(content.operator, account) ? null : "otherWallet";
     setFileError(error);
+    setGenerated(false);
     setRegistration(error ? null : content);
     if (content && !error) setValues((current) => ({ ...current, ...registrationKeys(content) }));
+  };
+
+  const generateTestnetKeys = async () => {
+    if (!networkConfig.selfServiceApproval || generating) return;
+    setGenerating(true);
+    setFileError(null);
+    try {
+      const secrets = generateNodeSecrets();
+      const publicKeys = nodePublicKeys(secrets);
+      const identity = {
+        chainId: networkConfig.chain.id,
+        operatorRegistry: registry,
+        operator: account,
+        ...publicKeys,
+      };
+      const body = { ...identity, attestation: statementWithoutTee(identity) };
+      const content: NodeRegistration = {
+        format: "shards256-node-registration",
+        version: 1,
+        ...body,
+        signature: await signHybrid(hashRegistration(body), nodeSigningKey(secrets)),
+      };
+      setRegistration(content);
+      setGenerated(true);
+      setValues((current) => ({ ...current, ...registrationKeys(content) }));
+    } finally {
+      setGenerating(false);
+    }
   };
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -117,10 +181,32 @@ export function RegisterForm({ account, registry, approvedKeySet, rotation = fal
               <label htmlFor={fileInputId} className={cn(controls.button, controls.secondary)}>
                 {copy.file.choose}
               </label>
+              {networkConfig.selfServiceApproval && (
+                <button
+                  type="button"
+                  className={cn(controls.button, controls.secondary)}
+                  disabled={generating}
+                  onClick={() => void generateTestnetKeys()}
+                >
+                  {generating && <span className={styles.spinner} aria-hidden="true" />}
+                  {generating ? copy.file.generating : copy.file.generateTestnet}
+                </button>
+              )}
               <span className={cn(controls.hint, fileError && controls.error)} role={fileError ? "alert" : undefined}>
-                {fileError ? copy.file[fileError] : registration ? copy.file.loaded : copy.file.hint}
+                {fileError ? copy.file[fileError] : generated ? copy.file.generated : registration ? copy.file.loaded : copy.file.hint}
               </span>
             </div>
+            {generating && (
+              <div className={styles.progressBox} role="status" aria-live="polite">
+                <div className={styles.progressHeader}>
+                  <span className={styles.spinner} aria-hidden="true" />
+                  <span>Step 1/3 · Generating post-quantum keys...</span>
+                </div>
+                <div className={styles.progressTrack}>
+                  <div className={styles.progressFill} style={{ width: "33%" }} />
+                </div>
+              </div>
+            )}
             <input
               id={fileInputId}
               type="file"
@@ -130,7 +216,7 @@ export function RegisterForm({ account, registry, approvedKeySet, rotation = fal
             />
           </div>
         )}
-        {canRequest && <ApprovalRequestForm key={hashKeySet(keys)} account={account} registration={registration} />}
+        {canRequest && <ApprovalRequestForm key={hashKeySet(keys)} account={account} registration={registration} autoStart={generated} />}
         {approvedKeySet && !canRequest && (
           <form className={controls.stack} onSubmit={onSubmit} noValidate>
             <fieldset className={styles.grid} disabled={action.state === "signing" || action.state === "confirming"}>
@@ -151,7 +237,7 @@ export function RegisterForm({ account, registry, approvedKeySet, rotation = fal
               </p>
             )}
             <ActionButton state={action.state} label={text.submit} />
-            <ActionResult state={action.state} hash={action.hash} />
+            <ActionResult state={action.state} hash={action.hash} errorMessage={action.errorMessage} />
           </form>
         )}
         {!approvedKeySet && !networkConfig.selfServiceApproval && <p className={controls.note}>{copy.notApproved}</p>}
