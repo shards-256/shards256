@@ -22,6 +22,7 @@ export interface ReadContext {
   chainId: number;
   jobMarket: Hex;
   heartbeatSeconds: number;
+  bitcoinConfirmations: number;
 }
 
 const BYTES32 = /^0x[\da-f]{64}$/i;
@@ -34,8 +35,9 @@ type DatabasePath = Exclude<keyof ApiResponses, "/config" | "/jobs/:jobId/result
 type Reader<Path extends DatabasePath> = (context: ReadContext, parameter: string) => Promise<ApiResponses[Path] | null>;
 
 const READERS: { [Path in DatabasePath]: Reader<Path> } = {
-  "/pools": ({ sql, heartbeatSeconds }) => listPools(sql, heartbeatSeconds),
-  "/pools/:poolId": ({ sql, heartbeatSeconds }, poolId) => readPool(sql, heartbeatSeconds, poolId),
+  "/pools": ({ sql, heartbeatSeconds, bitcoinConfirmations }) => listPools(sql, heartbeatSeconds, bitcoinConfirmations),
+  "/pools/:poolId": ({ sql, heartbeatSeconds, bitcoinConfirmations }, poolId) =>
+    readPool(sql, heartbeatSeconds, poolId, bitcoinConfirmations),
   "/jobs/:jobId": ({ sql }, jobId) => readJob(sql, jobId),
   "/receipts/:jobId": ({ sql, chainId, jobMarket }, jobId) => readReceipt(sql, jobId, { chainId, jobMarket }),
   "/positions/:address": ({ sql }, address) => listPositions(sql, address),

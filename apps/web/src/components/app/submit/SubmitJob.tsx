@@ -47,7 +47,8 @@ export function SubmitJob({ initialPoolId }: { initialPoolId?: string }) {
   if (!contractAddresses.jobMarket || !networkConfig.uploadsEnabled) return <ComingSoon />;
   if (pools.status !== "ok") return <DataState status={pools.status} />;
 
-  return <WalletGate>{(address) => <SubmitJobFlow client={address} pools={pools.data} initialPoolId={initialPoolId} />}</WalletGate>;
+  const livePools = pools.data.filter((item) => !item.launchStatus || item.launchStatus === "live");
+  return <WalletGate>{(address) => <SubmitJobFlow client={address} pools={livePools} initialPoolId={initialPoolId} />}</WalletGate>;
 }
 
 function SubmitJobFlow({ client, pools, initialPoolId }: { client: Address; pools: readonly PoolSummary[]; initialPoolId?: string }) {

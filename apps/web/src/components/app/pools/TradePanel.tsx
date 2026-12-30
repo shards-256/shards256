@@ -19,6 +19,19 @@ import { WalletGate } from "../WalletGate";
 import controls from "../controls.module.css";
 import styles from "./TradePanel.module.css";
 
+const AMOUNT_PRESETS = [
+  { label: "25%", pct: 25n },
+  { label: "50%", pct: 50n },
+  { label: "75%", pct: 75n },
+  { label: "Max", pct: 100n },
+] as const;
+const BUY_GAS_RESERVE_WEI = 200_000_000_000_000n; // 0.0002 ETH buffer for L2 gas on Max buy
+
+function presetAmount(balance: bigint, pct: bigint, isBuy: boolean): bigint {
+  if (pct === 100n && isBuy && balance > BUY_GAS_RESERVE_WEI) return balance - BUY_GAS_RESERVE_WEI;
+  return (balance * pct) / 100n;
+}
+
 /** Time a signed trade stays valid while it waits for the network. */
 const TRADE_DEADLINE_SECONDS = 600n;
 /** The API serves a trade a few seconds after the network confirms it. */
@@ -161,10 +174,20 @@ function TradeForm({ curve, rune, divisibility, ticker, side, router, account }:
         {balance !== undefined && <span className={controls.hint}>{tradeCopy.balance(formatAmount(balance, input.decimals), input.symbol)}</span>}
       </label>
 
-      {!isBuy && balance !== undefined && balance > 0n && (
-        <button type="button" className={controls.chip} disabled={busy} onClick={() => setAmountInput(formatUnits(balance, divisibility))}>
-          {tradeCopy.sellAll}
-        </button>
+      {balance !== undefined && balance > 0n && (
+        <div className={controls.chips} role="group" aria-label="Amount presets">
+          {AMOUNT_PRESETS.map((preset) => (
+            <button
+              key={preset.label}
+              type="button"
+              className={controls.chip}
+              disabled={busy}
+              onClick={() => setAmountInput(formatUnits(presetAmount(balance, preset.pct, isBuy), input.decimals))}
+            >
+              {preset.label}
+            </button>
+          ))}
+        </div>
       )}
 
       <div className={controls.field}>
@@ -178,6 +201,22 @@ function TradeForm({ curve, rune, divisibility, ticker, side, router, account }:
         </div>
       </div>
 
+      <label className={controls.field}>
+        <span className={controls.label}>You receive (estimated)</span>
+        <input
+          className={cn(controls.input, controls.mono)}
+          readOnly
+          tabIndex={-1}
+          value={
+            quote
+              ? `${formatAmount(quote.output, output.decimals)} ${output.symbol}`
+              : amount !== null
+                ? tradeCopy.quoting
+                : `0.0 ${output.symbol}`
+          }
+        />
+      </label>
+
       {problem ? (
         <p className={cn(controls.hint, controls.error)} role="alert">
           {problem}
@@ -185,7 +224,6 @@ function TradeForm({ curve, rune, divisibility, ticker, side, router, account }:
       ) : quote ? (
         <dl className={controls.pairs}>
           {[
-            { label: tradeCopy.quote.output, value: `${formatAmount(quote.output, output.decimals)} ${output.symbol}` },
             { label: tradeCopy.quote.minimum, value: `${formatAmount(minimumOutput(quote.output, slippage), output.decimals)} ${output.symbol}` },
             { label: tradeCopy.quote.fee, value: `${formatAmount(quote.fee, NATIVE_DECIMALS)} ${nativeSymbol}` },
           ].map((row) => (
@@ -195,9 +233,7 @@ function TradeForm({ curve, rune, divisibility, ticker, side, router, account }:
             </div>
           ))}
         </dl>
-      ) : (
-        amount !== null && <p className={controls.hint}>{tradeCopy.quoting}</p>
-      )}
+      ) : null}
 
       {needsApproval && !problem && <p className={controls.hint}>{tradeCopy.approveHint}</p>}
       <button type="submit" className={cn(controls.button, controls.block)} disabled={!ready}>

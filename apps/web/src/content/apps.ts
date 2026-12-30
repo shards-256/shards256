@@ -304,8 +304,8 @@ export const operatorCopy = {
     reveal: "Etch reveal on Bitcoin",
     live: "Pool is live",
   },
-  confirmations: (count: number, required: number) => `${Math.min(count, required)} of ${required} confirmations`,
-  waitingForEtch: "Waiting for the etch to start",
+  confirmations: (percent: number) => `${percent}% complete`,
+  waitingForEtch: "0% · Waiting for the Bitcoin worker to queue and broadcast the commit transaction.",
   launchFailed: "The etch did not succeed. You can request a new pool once this request is cancelled. Your stake stays deposited.",
   dashboard: {
     title: "Node",

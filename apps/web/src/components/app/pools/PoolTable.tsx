@@ -7,6 +7,7 @@ import { exploreCopy } from "@/content/apps";
 import { poolTemplates } from "@/content/network";
 import type { PoolSummary } from "@shards256/types";
 import { formatNative, formatPercent } from "@/lib/format";
+import { poolLogoUrl } from "@/lib/pool-metadata";
 import { cn } from "@/lib/cn";
 import { EmptyState } from "../EmptyState";
 import controls from "../controls.module.css";
@@ -14,6 +15,13 @@ import styles from "./PoolTable.module.css";
 
 const ALL = "all";
 const { columns } = exploreCopy;
+
+const LAUNCH_LABEL = {
+  requested: "Requested",
+  commit: "Etch commit",
+  reveal: "Etch reveal",
+  failed: "Launch paused",
+} as const;
 
 export function PoolTable({ pools }: { pools: readonly PoolSummary[] }) {
   const [template, setTemplate] = useState<string>(ALL);
@@ -65,41 +73,82 @@ export function PoolTable({ pools }: { pools: readonly PoolSummary[] }) {
           }
         />
       ) : (
-        <div className={controls.tableScroll}>
-          <table className={cn(controls.table, controls.cardTable)}>
-            <thead>
-              <tr>
-                <th scope="col">{columns.pool}</th>
-                <th scope="col">{columns.gpu}</th>
-                <th scope="col" className={controls.numeric}>{columns.uptime}</th>
-                <th scope="col" className={controls.numeric}>{columns.revenue}</th>
-                <th scope="col" className={controls.numeric}>{columns.price}</th>
-                <th scope="col" className={controls.numeric}>{columns.curve}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {visible.map((pool) => (
-                <tr key={pool.id} className={styles.row}>
-                  <td>
-                    <Link href={poolPath(pool.id)} className={styles.poolLink}>
+        <div className={styles.cardGrid}>
+          {visible.map((pool) => {
+            const live = !pool.launchStatus || pool.launchStatus === "live";
+            const statusLabel = pool.launchStatus && pool.launchStatus !== "live" ? LAUNCH_LABEL[pool.launchStatus] : "Live";
+            const btcPercent = live ? 100 : Math.min(100, Math.max(0, pool.launchProgress ?? 50));
+            const bondingPercent = live ? Math.min(100, Math.max(0, Math.round(pool.curveProgress * 100))) : 0;
+
+            return (
+              <Link key={pool.id} href={poolPath(pool.id)} className={cn(styles.card, styles.cardClickable)}>
+                <div className={styles.cardHeader}>
+                  <div className={styles.poolIdentity}>
+                    {pool.hasLogo ? (
+                      <img src={poolLogoUrl(pool.id)} alt="" className={styles.avatar} />
+                    ) : (
+                      <span className={styles.avatarFallback} aria-hidden="true">
+                        {pool.runeTicker.slice(0, 2)}
+                      </span>
+                    )}
+                    <div className={styles.poolLink}>
                       <span className={styles.name}>{pool.name}</span>
                       <span className={styles.ticker}>{pool.runeTicker}</span>
-                    </Link>
-                    {pool.pqSecured && <span className={cn(controls.badge, controls.badgeOk)}>{exploreCopy.pqBadge}</span>}
-                  </td>
-                  <td data-label={columns.gpu}>{pool.gpuSpecs}</td>
-                  <td data-label={columns.uptime} className={controls.numeric}>
-                    {pool.uptimePct === null ? exploreCopy.notReported : formatPercent(pool.uptimePct / 100)}
-                  </td>
-                  <td data-label={columns.revenue} className={controls.numeric}>
-                    {pool.epochRevenueWei === null ? exploreCopy.noRevenue : formatNative(pool.epochRevenueWei)}
-                  </td>
-                  <td data-label={columns.price} className={controls.numeric}>{formatNative(pool.priceWei)}</td>
-                  <td data-label={columns.curve} className={controls.numeric}>{formatPercent(pool.curveProgress, 0)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                    </div>
+                  </div>
+                  {live && pool.pqSecured && <span className={cn(controls.badge, controls.badgeOk)}>{exploreCopy.pqBadge}</span>}
+                  {!live && (
+                    <span className={controls.badge}>
+                      {statusLabel} · {btcPercent}%
+                    </span>
+                  )}
+                </div>
+
+                {pool.description && <p className={styles.cardDesc}>{pool.description}</p>}
+
+                <div className={styles.progressSection}>
+                  <div className={styles.progressRow}>
+                    <div className={styles.progressMeta}>
+                      <span>Bitcoin etch ({statusLabel})</span>
+                      <span className={styles.progressValue}>{btcPercent}%</span>
+                    </div>
+                    <div className={styles.progressTrack} aria-label={`Bitcoin etch ${btcPercent}%`}>
+                      <div className={styles.progressFillBtc} style={{ width: `${btcPercent}%` }} />
+                    </div>
+                  </div>
+
+                  <div className={styles.progressRow}>
+                    <div className={styles.progressMeta}>
+                      <span>Bonding curve</span>
+                      <span className={styles.progressValue}>{live ? formatPercent(pool.curveProgress, 0) : "0%"}</span>
+                    </div>
+                    <div className={styles.progressTrack} aria-label={`Bonding curve ${bondingPercent}%`}>
+                      <div className={styles.progressFillCurve} style={{ width: `${bondingPercent}%` }} />
+                    </div>
+                  </div>
+                </div>
+
+                <dl className={styles.cardStats}>
+                  <div className={styles.cardStat}>
+                    <dt>{columns.gpu}</dt>
+                    <dd>{pool.gpuSpecs}</dd>
+                  </div>
+                  <div className={styles.cardStat}>
+                    <dt>{columns.uptime}</dt>
+                    <dd>{pool.uptimePct === null ? exploreCopy.notReported : formatPercent(pool.uptimePct / 100)}</dd>
+                  </div>
+                  <div className={styles.cardStat}>
+                    <dt>{columns.price}</dt>
+                    <dd>{live ? formatNative(pool.priceWei) : "Pending"}</dd>
+                  </div>
+                  <div className={styles.cardStat}>
+                    <dt>{columns.revenue}</dt>
+                    <dd>{pool.epochRevenueWei === null ? exploreCopy.noRevenue : formatNative(pool.epochRevenueWei)}</dd>
+                  </div>
+                </dl>
+              </Link>
+            );
+          })}
         </div>
       )}
     </div>

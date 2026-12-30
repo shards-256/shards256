@@ -78,9 +78,11 @@ interface OperatorRow {
   pool_id: Hex | null;
   active: boolean;
   cancelled: boolean;
-  etch_stage: "commit" | "reveal" | "confirmed" | "failed" | null;
+  etch_stage: "awaiting_funding" | "commit" | "reveal" | "confirmed" | "failed" | null;
   commit_txid: string | null;
   reveal_txid: string | null;
+  commit_address: string | null;
+  required_sats: string | null;
   confirmations: number;
   online: boolean | null;
 }
@@ -100,7 +102,9 @@ export async function readOperator(sql: Transaction, heartbeatSeconds: number, a
       stake.held as stake, stake.slashed,
       coalesce((select sum(operator_wei) from revenue_distributions where operator = operators.address), 0) as earned,
       pool.id as pool_id, activation.pool_id is not null as active, cancellation.pool_id is not null as cancelled,
-      etching.stage as etch_stage, etching.commit_txid, etching.reveal_txid, coalesce(etching.confirmations, 0) as confirmations,
+      etching.stage as etch_stage, etching.commit_txid, etching.reveal_txid,
+      etching.commit_address, etching.required_sats::text as required_sats,
+      coalesce(etching.confirmations, 0) as confirmations,
       uptime.online
     from operators
     join lateral (
@@ -138,6 +142,8 @@ export async function readOperator(sql: Transaction, heartbeatSeconds: number, a
     slashedWei: row.slashed,
     etchCommitTx: row.commit_txid,
     etchRevealTx: row.reveal_txid,
+    etchCommitAddress: row.commit_address,
+    etchRequiredSats: row.required_sats,
     confirmations: row.confirmations,
   };
 }

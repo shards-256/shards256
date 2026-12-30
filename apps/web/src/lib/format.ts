@@ -7,14 +7,26 @@ export const shortAddress = (value: string): string => `${value.slice(0, 6)}...$
 const DISPLAY_DIGITS = 6;
 /** Digits kept of an amount that is too small for DISPLAY_DIGITS, so that it never reads as zero. */
 const SMALL_AMOUNT_DIGITS = 3;
+const SUBSCRIPTS = "₀₁₂₃₄₅₆₇₈₉";
+const COMPACT_ZERO_THRESHOLD = 4;
+
+const toSubscript = (value: number): string =>
+  String(value)
+    .split("")
+    .map((digit) => SUBSCRIPTS[Number(digit)] ?? digit)
+    .join("");
 
 /** Symbol of the chain's native currency, used for prices, payments and stake. */
 export const nativeSymbol = activeChain.nativeCurrency.symbol;
 
-/** Base units to a readable amount, cut to a few decimals. */
+/** Base units to a readable amount, cut to a few decimals (uses subscript zeros for tiny values). */
 export const formatAmount = (baseUnits: bigint, decimals: number): string => {
   const [whole, fraction = ""] = formatUnits(baseUnits, decimals).split(".");
   const leadingZeros = fraction.search(/[1-9]/);
+  if (whole === "0" && leadingZeros >= COMPACT_ZERO_THRESHOLD) {
+    const significant = fraction.slice(leadingZeros, leadingZeros + SMALL_AMOUNT_DIGITS).replace(/0+$/, "");
+    return `0.0${toSubscript(leadingZeros)}${significant}`;
+  }
   const digits = whole === "0" ? Math.max(DISPLAY_DIGITS, leadingZeros + SMALL_AMOUNT_DIGITS) : DISPLAY_DIGITS;
   const trimmed = fraction.slice(0, digits).replace(/0+$/, "");
   return `${whole}${trimmed ? `.${trimmed}` : ""}`;

@@ -3,11 +3,14 @@ import { apiEnvSchema, describeError, loadEnv } from "@shards256/config";
 import { connect, createStore, NotIndexedError } from "@shards256/db";
 import { NODE_HEARTBEAT_SECONDS, type ProtocolConfig } from "@shards256/types";
 import { createPublicClient, http } from "viem";
+import { z } from "zod";
 import { createApprovals } from "./approvals.ts";
 import { ROUTES } from "./contract.ts";
 import { readBody, RequestError, sendJson } from "./http.ts";
+import { parseJson } from "./parse.ts";
 import { handleNodeCall } from "./node-routes.ts";
 import { createConfigReader } from "./protocol-config.ts";
+import { createPoolMetadata } from "./pool-metadata.ts";
 import { readIndexAge } from "./queries/index-age.ts";
 import { countAnchoredEpochs } from "./queries/jobs.ts";
 import { createRateLimiter } from "./rate-limit.ts";
@@ -16,10 +19,15 @@ import { connectStorage, createFileCheck } from "./storage.ts";
 import { createUploads } from "./uploads.ts";
 
 const NODE_PREFIX = "/node/";
+const POOL_METADATA_PATH = /^\/pools\/(0x[\da-f]{64})\/metadata$/i;
+const POOL_ETCH_COMMIT_PATH = /^\/pools\/(0x[\da-f]{64})\/etch-commit$/i;
+const POOL_LOGO_PATH = /^\/pools\/(0x[\da-f]{64})\/logo$/i;
+const etchCommitSchema = z.strictObject({ commitTxid: z.string().regex(/^[0-9a-f]{64}$/i) });
 const RESULT_PATH = /^\/jobs\/(0x[\da-f]{64})\/result$/i;
 const VERIFY_UPLOAD_PATH = /^\/uploads\/([^/]+)\/verify$/;
 /** Enough for a receipt with its ML-DSA signature or an upload manifest, both under 10 KB. Files go straight to storage. */
 const MAX_JSON_BODY_BYTES = 32 * 1024;
+const MAX_METADATA_BODY_BYTES = 1024 * 1024;
 const RATE_LIMIT_PER_MINUTE = 300;
 /** The chain makes several blocks per second, so an older index means that the indexer has stopped. */
 const MAX_INDEX_AGE_SECONDS = 120;
@@ -47,6 +55,7 @@ const readContext = {
   chainId: env.CHAIN_ID,
   jobMarket: env.CONTRACT_JOB_MARKET_ADDRESS,
   heartbeatSeconds: NODE_HEARTBEAT_SECONDS,
+  bitcoinConfirmations: env.BITCOIN_CONFIRMATIONS,
 };
 
 const storage = connectStorage({ url: env.SUPABASE_URL, secretKey: env.SUPABASE_SECRET_KEY, bucket: env.SUPABASE_STORAGE_BUCKET });
@@ -61,6 +70,7 @@ const fileOptions = {
 const chain = createPublicClient({ transport: http(env.CHAIN_RPC_URL) });
 const uploads = createUploads({ ...fileOptions, chain });
 const requestApproval = createApprovals({ store, chain, chainId: env.CHAIN_ID, operatorRegistry: env.CONTRACT_OPERATOR_REGISTRY_ADDRESS });
+const poolMetadata = createPoolMetadata({ store, chain });
 const results = createResults(fileOptions);
 const nodeRouteOptions = { ...readContext, store, results, operatorRegistry: env.CONTRACT_OPERATOR_REGISTRY_ADDRESS };
 
@@ -139,6 +149,36 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
   }
   const verifyHash = req.method === "POST" ? VERIFY_UPLOAD_PATH.exec(pathname)?.[1] : undefined;
   if (verifyHash) return sendJson(res, 200, await uploads.verify(verifyHash));
+
+  const metadataPoolId = req.method === "POST" ? POOL_METADATA_PATH.exec(pathname)?.[1] : undefined;
+  if (metadataPoolId) {
+    return sendJson(res, 200, await poolMetadata.save(metadataPoolId, await readBody(req, MAX_METADATA_BODY_BYTES)));
+  }
+
+  const etchCommitPoolId = req.method === "POST" ? POOL_ETCH_COMMIT_PATH.exec(pathname)?.[1] : undefined;
+  if (etchCommitPoolId) {
+    const { commitTxid } = parseJson(etchCommitSchema, await readBody(req, MAX_JSON_BODY_BYTES));
+    const poolId = etchCommitPoolId.toLowerCase();
+    const updated = await store.write(async (sql) => {
+      const rows = await sql<{ pool_id: string }[]>`
+        update rune_etchings
+        set commit_txid = ${commitTxid.toLowerCase()}, updated_at = now()
+        where pool_id = ${poolId} and stage = 'awaiting_funding' and commit_txid is null
+        returning pool_id`;
+      return rows.length > 0;
+    });
+    if (!updated) throw new RequestError(409, "Pool is not awaiting funding or already has a commit transaction");
+    return sendJson(res, 200, { ok: true });
+  }
+
+  const logoPoolId = req.method === "GET" ? POOL_LOGO_PATH.exec(pathname)?.[1] : undefined;
+  if (logoPoolId) {
+    const logo = await poolMetadata.readLogo(logoPoolId);
+    if (!logo) throw new RequestError(404, "Pool logo not found");
+    res.writeHead(200, { "content-type": logo.mime, "cache-control": "public, max-age=300" });
+    res.end(logo.data);
+    return;
+  }
 
   const resultJobId = req.method === "GET" ? RESULT_PATH.exec(pathname)?.[1] : undefined;
   if (resultJobId) {

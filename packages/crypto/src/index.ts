@@ -18,6 +18,7 @@ export {
   type NodeSecrets,
 } from "./node-keys.ts";
 export { hashNodeRequest } from "./node-request.ts";
+export { poolMetadataMessage } from "./pool-metadata-message.ts";
 export { MIN_PASSPHRASE_LENGTH, openWithPassphrase, sealWithPassphrase } from "./passphrase.ts";
 export { CHUNK_BYTES, ciphertextBytes, openPayload, sealPayload } from "./payload.ts";
 export { hashReceipt } from "./receipt.ts";

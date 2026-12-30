@@ -99,6 +99,22 @@
   color: var(--color-danger);
 }
 
+.barTrack {
+  position: relative;
+  height: 0.35rem;
+  margin-top: var(--space-1);
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--color-line);
+}
+
+.barFill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  transition: width var(--duration-base) var(--ease-out);
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .active .marker {
     animation: pulse 1.6s var(--ease-out) infinite;

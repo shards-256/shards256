@@ -8,6 +8,8 @@ export type JobTemplateId = (typeof JOB_TEMPLATE_IDS)[number];
 /** Seconds between two heartbeats of a node. The agent sends them, and the API turns them into uptime. */
 export const NODE_HEARTBEAT_SECONDS = 60;
 
+export type PoolLaunchStatus = "requested" | "commit" | "reveal" | "live" | "failed";
+
 export interface PoolSummary {
   id: string;
   name: string;
@@ -26,6 +28,17 @@ export interface PoolSummary {
   priceWei: string;
   /** Share of the curve that has been bought, 0 to 1. */
   curveProgress: number;
+  /** Current launch status of the pool. */
+  launchStatus?: PoolLaunchStatus;
+  /** Overall launch progress percentage (0-100). */
+  launchProgress?: number;
+  /** Optional launchpad description and social links set by the operator. */
+  description?: string | null;
+  websiteUrl?: string | null;
+  xUrl?: string | null;
+  telegramUrl?: string | null;
+  discordUrl?: string | null;
+  hasLogo?: boolean;
 }
 
 export interface CurvePoint {
@@ -44,11 +57,30 @@ export interface EpochRecord {
   bitcoinAnchorTx: string | null;
 }
 
+export interface PoolTradePoint {
+  txHash: Hex;
+  trader: Hex;
+  time: string;
+  side: "buy" | "sell";
+  priceWei: string;
+  weiAmount: string;
+  runeAmount: string;
+}
+
+export interface PoolHolder {
+  address: Hex;
+  balance: string;
+}
+
 export interface PoolDetail extends PoolSummary {
-  curveAddress: Hex;
-  tokenAddress: Hex;
-  /** Rune ID on Bitcoin, as in `840000:1`. */
-  runeId: string;
+  curveAddress: Hex | null;
+  tokenAddress: Hex | null;
+  /** Rune ID on Bitcoin, as in `840000:1`. Null until the Rune is confirmed. */
+  runeId: string | null;
+  etchCommitTx?: string | null;
+  etchRevealTx?: string | null;
+  etchCommitAddress?: string | null;
+  etchRequiredSats?: string | null;
   /** Decimals of the Rune. */
   divisibility: number;
   feeBps: number;
@@ -62,6 +94,8 @@ export interface PoolDetail extends PoolSummary {
   /** The node's full hybrid ML-KEM-768 + X25519 public key, served off-chain. Null until the node has sent it. */
   mlkemPublicKey: Hex | null;
   curve: readonly CurvePoint[];
+  trades?: readonly PoolTradePoint[];
+  holders?: readonly PoolHolder[];
   epochs: readonly EpochRecord[];
 }
 
@@ -119,6 +153,8 @@ export interface OperatorStatus {
   slashedWei: string;
   etchCommitTx: string | null;
   etchRevealTx: string | null;
+  etchCommitAddress?: string | null;
+  etchRequiredSats?: string | null;
   confirmations: number;
 }
 

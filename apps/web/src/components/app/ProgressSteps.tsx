@@ -5,8 +5,10 @@ import styles from "./ProgressSteps.module.css";
 export interface ProgressStep {
   id: string;
   label: string;
-  /** Short status line, e.g. a confirmation count or an error. */
+  /** Short status line, e.g. a progress percentage or an error. */
   detail?: string;
+  /** Optional 0-100 progress bar for this step. */
+  progress?: number;
   state: StepState;
   link?: { label: string; href: string };
 }
@@ -30,6 +32,11 @@ export function ProgressSteps({ steps, label }: { steps: readonly ProgressStep[]
           <div className={styles.body}>
             <p className={styles.label}>{step.label}</p>
             {step.detail && <p className={styles.detail}>{step.detail}</p>}
+            {step.progress !== undefined && (
+              <div className={styles.barTrack} role="progressbar" aria-valuenow={step.progress} aria-valuemin={0} aria-valuemax={100}>
+                <div className={styles.barFill} style={{ width: `${step.progress}%` }} />
+              </div>
+            )}
             {step.link && (
               <a className={styles.link} href={step.link.href} target="_blank" rel="noopener noreferrer">
                 {step.link.label}

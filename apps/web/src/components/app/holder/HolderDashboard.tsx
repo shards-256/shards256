@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { formatUnits, type Address, type Hex } from "viem";
+import { useReadContract } from "wagmi";
 import { contractAddresses } from "@/config/network";
 import { poolPath, ROUTES } from "@/config/routes";
 import { holderCopy } from "@/content/apps";
@@ -16,6 +17,7 @@ import { cn } from "@/lib/cn";
 import { AddressIdenticon } from "@/components/wallet/WalletAvatar";
 import { DataState } from "../DataState";
 import { EmptyState } from "../EmptyState";
+import { ActionResult } from "../ActionResult";
 import { ExplorerLink } from "../ExplorerLink";
 import { Panel } from "../Panel";
 import { WalletGate } from "../WalletGate";
@@ -79,8 +81,57 @@ function HolderView({ address }: { address: Address }) {
           </div>
           <ExplorerLink address={address} label={holderCopy.viewOnExplorer} />
         </Panel>
+        <CreatorFeesPanel address={address} />
       </div>
     </div>
+  );
+}
+
+function CreatorFeesPanel({ address }: { address: Address }) {
+  const splitter = contractAddresses.revenueSplitter;
+  const withdraw = useContractAction();
+  const { data: balance = 0n } = useReadContract({
+    address: splitter,
+    abi: revenueSplitterAbi,
+    functionName: "operatorBalance",
+    args: [address],
+    query: { enabled: Boolean(splitter) },
+  });
+
+  const claimable = withdraw.state === "success" ? 0n : balance;
+  const busy = withdraw.state === "signing" || withdraw.state === "confirming";
+
+  return (
+    <Panel title="Creator & operator fees" description="Revenue earned from settled jobs in pools you operate.">
+      <div className={controls.stack}>
+        <div className={controls.pair}>
+          <span className={controls.note}>Claimable balance</span>
+          <strong className={controls.mono}>{formatNative(claimable.toString())}</strong>
+        </div>
+        <button
+          type="button"
+          className={controls.button}
+          disabled={!splitter || claimable === 0n || busy}
+          onClick={() => {
+            if (!splitter) return;
+            withdraw.writeContract({
+              address: splitter,
+              abi: revenueSplitterAbi,
+              functionName: "withdrawOperator",
+              args: [address],
+            });
+          }}
+        >
+          {busy ? "Claiming..." : "Claim creator fees"}
+        </button>
+        <ActionResult
+          state={withdraw.state}
+          hash={withdraw.hash}
+          errorMessage={withdraw.errorMessage}
+          success="Creator fees claimed to your wallet."
+        />
+      </div>
+    </Panel>
   );
 }
 

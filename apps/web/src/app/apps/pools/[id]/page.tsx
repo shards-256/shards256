@@ -11,10 +11,13 @@ import { Panel } from "@/components/app/Panel";
 import { Stats } from "@/components/app/Stats";
 import { TxLink } from "@/components/app/TxLink";
 import { CurveChart } from "@/components/app/pools/CurveChart";
+import { PoolActivity } from "@/components/app/pools/PoolActivity";
+import { PriceChart } from "@/components/app/pools/PriceChart";
 import { TradePanel } from "@/components/app/pools/TradePanel";
 import { poolTemplates } from "@/content/network";
 import { indexer } from "@/lib/indexer/client";
-import { formatNative, formatNumber, formatPercent, shortAddress } from "@/lib/format";
+import { formatNative, formatPercent, shortAddress } from "@/lib/format";
+import { poolLogoUrl } from "@/lib/pool-metadata";
 import { cn } from "@/lib/cn";
 import controls from "@/components/app/controls.module.css";
 import { isBytes32 } from "@/lib/validation";
@@ -53,7 +56,23 @@ export default async function PoolPage({ params }: PageProps<"/apps/pools/[id]">
   }
 
   const pool = result.data;
-  const columns = poolCopy.epochColumns;
+  const live = !pool.launchStatus || pool.launchStatus === "live";
+  const launchPercent = pool.launchProgress ?? (live ? 100 : 50);
+  const launchLabel =
+    pool.launchStatus === "commit"
+      ? "Etching commit on Bitcoin"
+      : pool.launchStatus === "reveal"
+        ? "Etching reveal on Bitcoin"
+        : pool.launchStatus === "failed"
+          ? "Launch paused"
+          : "Requested — waiting for Bitcoin etch";
+  const supply = pool.curve[pool.curve.length - 1]?.supply.toString() ?? "0";
+  const links = [
+    pool.websiteUrl ? { label: "Website", href: pool.websiteUrl } : null,
+    pool.xUrl ? { label: "X", href: pool.xUrl } : null,
+    pool.telegramUrl ? { label: "Telegram", href: pool.telegramUrl } : null,
+    pool.discordUrl ? { label: "Discord", href: pool.discordUrl } : null,
+  ].filter((item): item is { label: string; href: string } => item !== null);
 
   return (
     <div className={styles.page}>
@@ -63,65 +82,104 @@ export default async function PoolPage({ params }: PageProps<"/apps/pools/[id]">
         title={pool.name}
         lede={templateName(pool.template)}
         actions={
-          <Link href={submitJobPath(pool.id)} className={controls.button}>
-            {poolCopy.submitJob}
-          </Link>
+          live ? (
+            <Link href={submitJobPath(pool.id)} className={controls.button}>
+              {poolCopy.submitJob}
+            </Link>
+          ) : (
+            <span className={controls.badge}>
+              {launchLabel} · {launchPercent}%
+            </span>
+          )
         }
       />
+
+      {(pool.hasLogo || pool.description || links.length > 0) && (
+        <Panel title="About pool">
+          <div className={controls.stack}>
+            <div className={styles.poolProfile}>
+              {pool.hasLogo && <img src={poolLogoUrl(pool.id)} alt={`${pool.name} logo`} className={styles.poolLogo} />}
+              {pool.description && <p className={controls.note}>{pool.description}</p>}
+            </div>
+            {links.length > 0 && (
+              <div className={styles.socialLinks}>
+                {links.map((item) => (
+                  <a key={item.label} href={item.href} target="_blank" rel="noopener noreferrer" className={cn(controls.button, controls.secondary)}>
+                    {item.label}
+                  </a>
+                ))}
+              </div>
+            )}
+          </div>
+        </Panel>
+      )}
 
       <div className={controls.columns}>
         <div className={controls.stack}>
           <Stats
             items={[
-              { label: poolCopy.stats.price, value: formatNative(pool.priceWei) },
-              { label: poolCopy.stats.curve, value: formatPercent(pool.curveProgress, 0) },
+              { label: poolCopy.stats.price, value: live ? formatNative(pool.priceWei) : "Pending" },
+              { label: poolCopy.stats.curve, value: live ? formatPercent(pool.curveProgress, 0) : "—" },
               { label: poolCopy.stats.uptime, value: pool.uptimePct === null ? exploreCopy.notReported : formatPercent(pool.uptimePct / 100) },
               { label: poolCopy.stats.revenue, value: pool.epochRevenueWei === null ? exploreCopy.noRevenue : formatNative(pool.epochRevenueWei) },
             ]}
           />
 
+          <Panel title="Price chart">
+            <PriceChart trades={pool.trades ?? []} initialPriceWei={pool.priceWei} ticker={pool.runeTicker} live={live} />
+          </Panel>
+
           <Panel title={poolCopy.curveTitle}>
             <CurveChart points={pool.curve} progress={pool.curveProgress} label={poolCopy.curveLabel} />
           </Panel>
 
-          <Panel title={poolCopy.epochsTitle}>
-            {pool.epochs.length === 0 ? (
-              <p className={controls.note}>{poolCopy.noEpochs}</p>
-            ) : (
-              <div className={controls.tableScroll}>
-                <table className={cn(controls.table, controls.cardTable)}>
-                  <thead>
-                    <tr>
-                      <th scope="col">{columns.epoch}</th>
-                      <th scope="col" className={controls.numeric}>{columns.jobs}</th>
-                      <th scope="col" className={controls.numeric}>{columns.revenue}</th>
-                      <th scope="col">{columns.settlement}</th>
-                      <th scope="col">{columns.anchor}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {pool.epochs.map((epoch) => (
-                      <tr key={epoch.epoch}>
-                        <td data-label={columns.epoch}>{formatNumber(epoch.epoch)}</td>
-                        <td data-label={columns.jobs} className={controls.numeric}>{formatNumber(epoch.jobs)}</td>
-                        <td data-label={columns.revenue} className={controls.numeric}>{formatNative(epoch.revenueWei)}</td>
-                        <td data-label={columns.settlement}>
-                          <TxLink hash={epoch.settlementTx} chain="robinhood" />
-                        </td>
-                        <td data-label={columns.anchor}>
-                          <TxLink hash={epoch.bitcoinAnchorTx} chain="bitcoin" />
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
+          <Panel title="Activity">
+            <PoolActivity
+              trades={pool.trades ?? []}
+              holders={pool.holders ?? []}
+              epochs={pool.epochs}
+              divisibility={pool.divisibility}
+              ticker={pool.runeTicker}
+              supply={supply}
+            />
           </Panel>
         </div>
 
         <div className={controls.stack}>
-          <TradePanel curve={pool.curveAddress} rune={pool.tokenAddress} divisibility={pool.divisibility} ticker={pool.runeTicker} />
+          {live && pool.curveAddress && pool.tokenAddress ? (
+            <TradePanel curve={pool.curveAddress} rune={pool.tokenAddress} divisibility={pool.divisibility} ticker={pool.runeTicker} />
+          ) : (
+            <Panel title="Launch progress" description="Trading and job submissions open automatically once the Bitcoin Rune etch completes.">
+              <div className={controls.stack}>
+                <p className={controls.note}>
+                  {launchLabel} ({launchPercent}%)
+                </p>
+                <div className={styles.launchTrack} role="progressbar" aria-valuenow={launchPercent} aria-valuemin={0} aria-valuemax={100}>
+                  <div className={styles.launchFill} style={{ width: `${launchPercent}%` }} />
+                </div>
+                {(pool.etchCommitTx || pool.etchRevealTx) && (
+                  <dl className={controls.pairs}>
+                    {pool.etchCommitTx && (
+                      <div className={controls.pair}>
+                        <dt>Etch commit</dt>
+                        <dd>
+                          <TxLink hash={pool.etchCommitTx} chain="bitcoin" />
+                        </dd>
+                      </div>
+                    )}
+                    {pool.etchRevealTx && (
+                      <div className={controls.pair}>
+                        <dt>Etch reveal</dt>
+                        <dd>
+                          <TxLink hash={pool.etchRevealTx} chain="bitcoin" />
+                        </dd>
+                      </div>
+                    )}
+                  </dl>
+                )}
+              </div>
+            </Panel>
+          )}
 
           <Panel
             title={poolCopy.operatorTitle}

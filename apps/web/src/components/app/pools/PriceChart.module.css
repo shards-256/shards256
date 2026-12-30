@@ -1,0 +1,99 @@
+.wrap {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.toggleGroup {
+  display: inline-flex;
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+}
+
+.toggleBtn {
+  min-height: 2rem;
+  padding: 0 var(--space-3);
+  border: 0;
+  background: transparent;
+  color: var(--color-ink-muted);
+  font: inherit;
+  font-size: var(--text-xs);
+  cursor: pointer;
+}
+
+.toggleBtn[aria-pressed="true"] {
+  background: var(--color-ink);
+  color: var(--color-bg);
+}
+
+.figure {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.chart {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.line {
+  fill: none;
+  stroke: var(--color-accent);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.baseline {
+  stroke: var(--color-line-strong);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 4;
+}
+
+.candleUp {
+  color: var(--color-ok, #34d399);
+}
+
+.candleDown {
+  color: var(--color-danger, #f87171);
+}
+
+.wick {
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+
+.body {
+  fill: currentColor;
+}
+
+.caption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-3);
+  color: var(--color-ink-dim);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+.empty {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.emptyCaption {
+  margin: 0;
+  color: var(--color-ink-dim);
+  font-size: var(--text-xs);
+}

@@ -48,14 +48,20 @@ export interface EtchTransactions {
 }
 
 /** Spends the commit and creates the Rune. Output 0 is the runestone, output 1 holds the whole supply. */
-function buildReveal(etching: Etching, custody: Uint8Array, privateKey: Uint8Array, commit: { txid: string; sats: bigint }, network: BitcoinNetwork) {
+function buildReveal(
+  etching: Etching,
+  custody: Uint8Array,
+  privateKey: Uint8Array,
+  commit: { txid: string; index?: number; sats: bigint },
+  network: BitcoinNetwork,
+) {
   // ord looks for the name in the script that the reveal shows. The key makes sure that nobody else can spend the commit.
   const tapscript = Script.encode([runeCommitment(etching.name), "DROP", pubSchnorr(privateKey), "CHECKSIG"]);
   const payment = p2tr(undefined, { script: tapscript }, networkOf(network), true);
   const transaction = new Transaction({ allowUnknownOutputs: true, allowUnknownInputs: true });
   transaction.addInput({
     txid: commit.txid,
-    index: 0,
+    index: commit.index ?? 0,
     sequence: REPLACEABLE,
     witnessUtxo: { script: payment.script, amount: commit.sats },
     tapLeafScript: payment.tapLeafScript,
@@ -68,7 +74,7 @@ function buildReveal(etching: Etching, custody: Uint8Array, privateKey: Uint8Arr
   const [controlBlock] = payment.tapLeafScript![0]!;
   if (!signature) throw new Error("The reveal could not be signed");
   transaction.updateInput(0, { finalScriptWitness: [signature, tapscript, TaprootControlBlock.encode(controlBlock)] }, true);
-  return { transaction, script: payment.script };
+  return { transaction, script: payment.script, address: payment.address };
 }
 
 /** Null when the coins are not enough. Change that is too small for an output goes to the miners. */
@@ -102,6 +108,46 @@ export interface EtchOptions {
   /** Satoshis per virtual byte. */
   feeRate: number;
   network: BitcoinNetwork;
+}
+
+export interface CommitTarget {
+  commitAddress: string;
+  requiredSats: bigint;
+}
+
+/** Computes the deterministic P2TR commit address and required sats for a user-funded Rune etch. */
+export function prepareCommitTarget({
+  etching,
+  wallet,
+  custody,
+  feeRate,
+  network,
+}: Omit<EtchOptions, "coins">): CommitTarget {
+  const bufferedRate = BigInt(Math.max(feeRate + 2, Math.ceil(feeRate * 1.25)));
+  const placeholder = buildReveal(etching, custody, wallet.privateKey, { txid: "11".repeat(32), index: 0, sats: POSTAGE_SATS }, network);
+  if (!placeholder.address) throw new Error("Could not derive commit address");
+  return {
+    commitAddress: placeholder.address,
+    requiredSats: POSTAGE_SATS + BigInt(placeholder.transaction.vsize) * bufferedRate,
+  };
+}
+
+/** Builds and signs the reveal transaction spending a confirmed user-funded commit UTXO. */
+export function buildRevealFromFunding({
+  etching,
+  custody,
+  wallet,
+  commit,
+  network,
+}: {
+  etching: Etching;
+  custody: Uint8Array;
+  wallet: FeeWallet;
+  commit: { txid: string; index: number; sats: bigint };
+  network: BitcoinNetwork;
+}): { revealTxid: string; revealTx: string } {
+  const { transaction } = buildReveal(etching, custody, wallet.privateKey, commit, network);
+  return { revealTxid: transaction.id, revealTx: transaction.hex };
 }
 
 /** Signs the commit and its reveal together, so both can be stored before anything is sent. */

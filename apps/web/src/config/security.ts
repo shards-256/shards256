@@ -29,7 +29,7 @@ function contentSecurityPolicy(config: WebConfig, isDev: boolean): string {
     "script-src": unique(["'self'", "'unsafe-inline'", isDev ? "'unsafe-eval'" : null]),
     "style-src": ["'self'", "'unsafe-inline'"],
     // Wallet logos come from WalletConnect's registry when it is enabled.
-    "img-src": unique(["'self'", "data:", "blob:", walletConnect ? "https:" : null]),
+    "img-src": unique(["'self'", "data:", "blob:", config.WEB_API_URL, walletConnect ? "https:" : null]),
     "font-src": ["'self'"],
     "connect-src": unique([
       "'self'",

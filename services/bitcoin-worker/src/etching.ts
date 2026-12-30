@@ -4,7 +4,12 @@ import type { Hex } from "@shards256/types";
 import { stringToBytes } from "viem";
 import type { Bitcoin } from "./bitcoin-rpc.ts";
 import type { Chain, OnchainPool } from "./chain.ts";
-import { buildEtch, type BitcoinNetwork, type Coin, type EtchTransactions, type FeeWallet } from "./etch-transactions.ts";
+import {
+  buildRevealFromFunding,
+  prepareCommitTarget,
+  type BitcoinNetwork,
+  type FeeWallet,
+} from "./etch-transactions.ts";
 import { WaitError, type RunStep } from "./pool-steps.ts";
 import { readSharedTip, type RuneIndexer } from "./rune-indexer.ts";
 import { minimumRuneNumber, runeNumber } from "./runestone.ts";
@@ -15,8 +20,6 @@ const COMMIT_MATURITY = 6;
 const MAXIMUM_FEE_RATE = 100;
 /** The reveal pays the custody address with its output 1. */
 const CUSTODY_OUTPUT = 1;
-/** Each coin costs a request to the indexer, and an etch needs few of them. */
-const MAXIMUM_COINS = 5;
 
 export interface EtchingOptions {
   store: Store;
@@ -31,15 +34,19 @@ export interface EtchingOptions {
   runStep: RunStep;
 }
 
-type Stage = "commit" | "reveal" | "confirmed" | "failed";
+type Stage = "awaiting_funding" | "commit" | "reveal" | "confirmed" | "failed";
 
 interface PoolRow {
   pool_id: Hex;
   stage: Stage | null;
-  commit_txid: string;
-  commit_tx: string;
-  reveal_txid: string;
-  reveal_tx: string;
+  commit_txid: string | null;
+  commit_tx: string | null;
+  commit_address: string | null;
+  required_sats: string | null;
+  commit_vout: number | null;
+  commit_sats: string | null;
+  reveal_txid: string | null;
+  reveal_tx: string | null;
   confirmations: number;
   failure_reason: string | null;
 }
@@ -67,25 +74,7 @@ async function requireFreeName({ bitcoin, indexer, network }: EtchingOptions, na
   if (runeNumber(name) < minimumRuneNumber(height, network)) throw new EtchError(`Rune names as short as ${name} cannot be etched yet`);
 }
 
-/** The largest confirmed coins of the fee wallet that hold no Rune or inscription, and that no other etch uses. */
-async function findCoins({ store, bitcoin, indexer, wallet }: EtchingOptions): Promise<Coin[]> {
-  const [outputs, etchings] = await Promise.all([
-    indexer.coins(wallet.address),
-    store.read((sql) => sql<{ funding: string[] }[]>`select funding from rune_etchings where funding is not null`),
-  ]);
-  const used = new Set(etchings.flatMap(({ funding }) => funding));
-  const coins: Coin[] = [];
-  for (const { txid, index } of outputs.sort((a, b) => Number(b.sats - a.sats))) {
-    if (coins.length === MAXIMUM_COINS) break;
-    if (used.has(`${txid}:${index}`)) continue;
-    const output = await bitcoin.unspentOutput(txid, index);
-    if (!output || output.confirmations < 1 || (await indexer.holdsRunes(txid, index))) continue;
-    coins.push({ txid, index, sats: output.sats });
-  }
-  return coins;
-}
-
-/** Signs and stores both transactions. The next step sends the commit. */
+/** Computes the deterministic P2TR commit address and required sats for the operator to fund from their Bitcoin wallet. */
 async function startEtch(options: EtchingOptions, poolId: Hex, pool: OnchainPool): Promise<string> {
   const { store, chain, bitcoin, wallet, custodyScript, network } = options;
   // An etch costs bitcoin, so it waits until the pool could be opened.
@@ -94,30 +83,61 @@ async function startEtch(options: EtchingOptions, poolId: Hex, pool: OnchainPool
   const feeRate = await bitcoin.feeRate();
   if (feeRate > MAXIMUM_FEE_RATE) throw new WaitError(`Bitcoin fees are ${feeRate} sat/vB`);
 
-  const etch: EtchTransactions = buildEtch({
+  const target = prepareCommitTarget({
     etching: etchingOf(pool),
     wallet,
     custody: custodyScript,
-    coins: await findCoins(options),
     feeRate,
     network,
   });
-  // The reveal is checked before the commit locks any bitcoin.
-  await bitcoin.requireAcceptable([etch.commitTx, etch.revealTx]);
   await store.write(
     (sql) => sql`
       insert into rune_etchings ${sql({
         pool_id: poolId,
-        stage: "commit",
+        stage: "awaiting_funding",
         confirmations: 0,
-        commit_txid: etch.commitTxid,
-        commit_tx: etch.commitTx,
-        reveal_txid: etch.revealTxid,
-        reveal_tx: etch.revealTx,
-        funding: etch.coins.map(({ txid, index }) => `${txid}:${index}`),
+        commit_address: target.commitAddress,
+        required_sats: target.requiredSats.toString(),
       })}`,
   );
-  return `commit ${etch.commitTxid} signed`;
+  return `awaiting ${target.requiredSats} sats at ${target.commitAddress}`;
+}
+
+async function advanceAwaitingFunding(options: EtchingOptions, row: PoolRow, pool: OnchainPool): Promise<string | null> {
+  const { store, bitcoin, indexer, wallet, custodyScript, network } = options;
+  if (!row.commit_address || !row.required_sats) {
+    throw new EtchError("Missing commit funding target for pool");
+  }
+  const required = BigInt(row.required_sats);
+  const utxos = await indexer.coins(row.commit_address);
+  for (const utxo of utxos.sort((a, b) => Number(b.sats - a.sats))) {
+    if (utxo.sats < required) continue;
+    const output = await bitcoin.unspentOutput(utxo.txid, utxo.index);
+    if (!output || output.confirmations < 1 || output.sats < required) continue;
+    const reveal = buildRevealFromFunding({
+      etching: etchingOf(pool),
+      custody: custodyScript,
+      wallet,
+      commit: { txid: utxo.txid, index: utxo.index, sats: output.sats },
+      network,
+    });
+    await bitcoin.requireAcceptable([reveal.revealTx]);
+    await store.write(
+      (sql) => sql`
+        update rune_etchings
+        set stage = 'commit',
+            commit_txid = ${utxo.txid},
+            commit_vout = ${utxo.index},
+            commit_sats = ${output.sats.toString()},
+            reveal_txid = ${reveal.revealTxid},
+            reveal_tx = ${reveal.revealTx},
+            confirmations = ${output.confirmations},
+            updated_at = now()
+        where pool_id = ${row.pool_id}`,
+    );
+    return `commit ${utxo.txid} funded (${output.sats} sats)`;
+  }
+  return null;
 }
 
 /** Confirmations of a transaction, which is sent first when the node does not know it. That also covers a reorg. */
@@ -129,41 +149,49 @@ async function ensureSent(bitcoin: Bitcoin, txid: string, hex: string): Promise<
 }
 
 async function advanceCommit({ store, bitcoin, ...options }: EtchingOptions, row: PoolRow, pool: OnchainPool): Promise<string | null> {
-  const confirmations = await ensureSent(bitcoin, row.commit_txid, row.commit_tx);
+  const commitTxid = row.commit_txid!;
+  const revealTxid = row.reveal_txid!;
+  const revealTx = row.reveal_tx!;
+  const confirmations = row.commit_tx
+    ? await ensureSent(bitcoin, commitTxid, row.commit_tx)
+    : ((await bitcoin.confirmations(commitTxid)) ?? 0);
   if (confirmations < COMMIT_MATURITY) {
     await saveProgress(store, row.pool_id, "commit", confirmations);
     return confirmations === row.confirmations ? null : `commit has ${confirmations} of ${COMMIT_MATURITY} confirmations`;
   }
   // Someone else may have taken the name since the commit. The reveal could still be ours, when only the last save was lost.
-  if ((await bitcoin.confirmations(row.reveal_txid)) === null) await requireFreeName({ store, bitcoin, ...options }, pool.ticker);
-  const revealConfirmations = await ensureSent(bitcoin, row.reveal_txid, row.reveal_tx);
+  if ((await bitcoin.confirmations(revealTxid)) === null) await requireFreeName({ store, bitcoin, ...options }, pool.ticker);
+  const revealConfirmations = await ensureSent(bitcoin, revealTxid, revealTx);
   await saveProgress(store, row.pool_id, "reveal", revealConfirmations);
-  return `reveal ${row.reveal_txid} sent`;
+  return `reveal ${revealTxid} sent`;
 }
 
 async function advanceReveal(options: EtchingOptions, row: PoolRow, pool: OnchainPool): Promise<string | null> {
   const { store, bitcoin, indexer, custodyScript } = options;
+  const commitTxid = row.commit_txid!;
+  const revealTxid = row.reveal_txid!;
+  const revealTx = row.reveal_tx!;
   // After a deep reorg the commit is missing too, and without it the node refuses the reveal.
-  await ensureSent(bitcoin, row.commit_txid, row.commit_tx);
-  const confirmations = await ensureSent(bitcoin, row.reveal_txid, row.reveal_tx);
+  if (row.commit_tx) await ensureSent(bitcoin, commitTxid, row.commit_tx);
+  const confirmations = await ensureSent(bitcoin, revealTxid, revealTx);
   if (confirmations < options.confirmations) {
     await saveProgress(store, row.pool_id, "reveal", confirmations);
     return confirmations === row.confirmations ? null : `reveal has ${confirmations} of ${options.confirmations} confirmations`;
   }
 
   const tip = await readSharedTip(bitcoin, indexer);
-  const mined = await bitcoin.minedTransaction(row.reveal_txid);
+  const mined = await bitcoin.minedTransaction(revealTxid);
   if (!mined || mined.height > tip.height) throw new Error("the block of the reveal has just changed");
   const { name, supply, divisibility } = etchingOf(pool);
   const rune = await indexer.findRune(name);
   if (!rune) throw new Error(`UniSat does not list the Rune ${name} yet`);
   const runeId = `${mined.height}:${mined.index}`;
   // Both the position from Bitcoin Core and the terms from the indexer have to match what the operator requested.
-  if (rune.etching !== row.reveal_txid || rune.runeid !== runeId) throw new EtchError(`The reveal did not create the Rune ${name}`);
+  if (rune.etching !== revealTxid || rune.runeid !== runeId) throw new EtchError(`The reveal did not create the Rune ${name}`);
   if (rune.premine !== supply || rune.divisibility !== divisibility || rune.mintable || rune.mints !== 0n || rune.burned !== 0n) {
     throw new EtchError(`The Rune ${name} does not have the terms of the pool`);
   }
-  const output = await bitcoin.unspentOutput(row.reveal_txid, CUSTODY_OUTPUT);
+  const output = await bitcoin.unspentOutput(revealTxid, CUSTODY_OUTPUT);
   if (output?.script !== Buffer.from(custodyScript).toString("hex")) throw new EtchError("The supply is not in the custody address");
   await store.write(
     (sql) => sql`
@@ -182,6 +210,8 @@ async function advancePool(options: EtchingOptions, row: PoolRow): Promise<strin
     switch (row.stage) {
       case null:
         return await startEtch(options, row.pool_id, pool);
+      case "awaiting_funding":
+        return await advanceAwaitingFunding(options, row, pool);
       case "commit":
         return await advanceCommit(options, row, pool);
       case "reveal":
@@ -202,7 +232,8 @@ async function advancePool(options: EtchingOptions, row: PoolRow): Promise<strin
 export async function advanceEtchings(options: EtchingOptions): Promise<boolean> {
   const rows = await options.store.read(
     (sql) => sql<PoolRow[]>`
-      select pools.id as pool_id, stage, commit_txid, commit_tx, reveal_txid, reveal_tx, confirmations, failure_reason
+      select pools.id as pool_id, stage, commit_txid, commit_tx, commit_address, required_sats::text, commit_vout, commit_sats::text,
+        reveal_txid, reveal_tx, confirmations, failure_reason
       from pools left join rune_etchings on rune_etchings.pool_id = pools.id
       where not exists (select 1 from pool_activations where pool_activations.pool_id = pools.id)
         and not exists (select 1 from pool_cancellations where pool_cancellations.pool_id = pools.id)

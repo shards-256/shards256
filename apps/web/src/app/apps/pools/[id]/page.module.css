@@ -13,3 +13,39 @@
 .back:hover {
   color: var(--color-ink);
 }
+
+.poolProfile {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.poolLogo {
+  width: 3.5rem;
+  height: 3.5rem;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--color-bg);
+}
+
+.socialLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.launchTrack {
+  position: relative;
+  height: 0.4rem;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--color-line);
+}
+
+.launchFill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+}
