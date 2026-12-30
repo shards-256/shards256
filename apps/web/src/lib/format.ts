@@ -37,6 +37,14 @@ export const formatNative = (baseUnits: string): string =>
 
 export const formatPercent = (ratio: number, digits = 1): string => `${(ratio * 100).toFixed(digits)}%`;
 
+/** Formats bonding-curve progress so small early buys never look like 0%. */
+export const formatCurveProgress = (ratio: number): string => {
+  if (ratio <= 0) return "0%";
+  if (ratio < 0.0001) return formatPercent(ratio, 4);
+  if (ratio < 0.01) return formatPercent(ratio, 2);
+  return formatPercent(ratio, 1);
+};
+
 export const formatNumber = (value: number): string => new Intl.NumberFormat("en").format(value);
 
 /** Date and time in the time zone of the reader. */

@@ -66,6 +66,8 @@ export function TerminalProvider({ children }: { children: ReactNode }) {
   return <TerminalContext.Provider value={value}>{children}</TerminalContext.Provider>;
 }
 
+export const useTerminalOptional = (): TerminalContextValue | null => useContext(TerminalContext);
+
 export const useTerminal = (): TerminalContextValue => {
   const context = useContext(TerminalContext);
   if (!context) throw new Error("useTerminal must be used inside <TerminalProvider>");
@@ -74,12 +76,13 @@ export const useTerminal = (): TerminalContextValue => {
 
 /** Runs a command and brings the monitor into view, for triggers that live outside it. */
 export const useRunCommand = (): ((input: string) => void) => {
-  const { run } = useTerminal();
+  const terminal = useTerminalOptional();
   return useCallback(
     (input: string) => {
-      run(input);
+      if (!terminal) return;
+      terminal.run(input);
       scrollToId(SECTION_IDS.workbench, "center");
     },
-    [run],
+    [terminal],
   );
 };

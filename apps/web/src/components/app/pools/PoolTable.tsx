@@ -6,7 +6,7 @@ import { poolPath } from "@/config/routes";
 import { exploreCopy } from "@/content/apps";
 import { poolTemplates } from "@/content/network";
 import type { PoolSummary } from "@shards256/types";
-import { formatNative, formatPercent } from "@/lib/format";
+import { formatCurveProgress, formatNative, formatPercent } from "@/lib/format";
 import { poolLogoUrl } from "@/lib/pool-metadata";
 import { cn } from "@/lib/cn";
 import { EmptyState } from "../EmptyState";
@@ -78,7 +78,8 @@ export function PoolTable({ pools }: { pools: readonly PoolSummary[] }) {
             const live = !pool.launchStatus || pool.launchStatus === "live";
             const statusLabel = pool.launchStatus && pool.launchStatus !== "live" ? LAUNCH_LABEL[pool.launchStatus] : "Live";
             const btcPercent = live ? 100 : Math.min(100, Math.max(0, pool.launchProgress ?? 50));
-            const bondingPercent = live ? Math.min(100, Math.max(0, Math.round(pool.curveProgress * 100))) : 0;
+            const bondingBarPercent = live && pool.curveProgress > 0 ? Math.max(1.5, Math.min(100, pool.curveProgress * 100)) : 0;
+            const bondingLabel = live ? formatCurveProgress(pool.curveProgress) : "0%";
 
             return (
               <Link key={pool.id} href={poolPath(pool.id)} className={cn(styles.card, styles.cardClickable)}>
@@ -120,10 +121,10 @@ export function PoolTable({ pools }: { pools: readonly PoolSummary[] }) {
                   <div className={styles.progressRow}>
                     <div className={styles.progressMeta}>
                       <span>Bonding curve</span>
-                      <span className={styles.progressValue}>{live ? formatPercent(pool.curveProgress, 0) : "0%"}</span>
+                      <span className={styles.progressValue}>{bondingLabel}</span>
                     </div>
-                    <div className={styles.progressTrack} aria-label={`Bonding curve ${bondingPercent}%`}>
-                      <div className={styles.progressFillCurve} style={{ width: `${bondingPercent}%` }} />
+                    <div className={styles.progressTrack} aria-label={`Bonding curve ${bondingLabel}`}>
+                      <div className={styles.progressFillCurve} style={{ width: `${bondingBarPercent}%` }} />
                     </div>
                   </div>
                 </div>

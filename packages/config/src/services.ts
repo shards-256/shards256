@@ -153,8 +153,8 @@ export const nodeAgentEnvSchema = z
     WEB_API_URL: publicOriginField,
     WEB_RPC_URL: publicOriginField,
     CONTRACT_JOB_MARKET_ADDRESS: addressField,
-    /** Optional: container image that runs the jobs. Without it, the node only reports that it is up. */
-    NODE_AGENT_RUNNER_IMAGE: imageDigestField.optional(),
+    /** Optional: container image that runs the jobs (or "builtin" for in-container runner). */
+    NODE_AGENT_RUNNER_IMAGE: z.union([z.literal("builtin"), imageDigestField]).optional(),
   })
   .superRefine(checkNetwork);
 

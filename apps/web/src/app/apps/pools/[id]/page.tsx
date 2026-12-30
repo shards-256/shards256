@@ -16,7 +16,7 @@ import { PriceChart } from "@/components/app/pools/PriceChart";
 import { TradePanel } from "@/components/app/pools/TradePanel";
 import { poolTemplates } from "@/content/network";
 import { indexer } from "@/lib/indexer/client";
-import { formatNative, formatPercent, shortAddress } from "@/lib/format";
+import { formatCurveProgress, formatNative, formatPercent, shortAddress } from "@/lib/format";
 import { poolLogoUrl } from "@/lib/pool-metadata";
 import { cn } from "@/lib/cn";
 import controls from "@/components/app/controls.module.css";
@@ -119,7 +119,7 @@ export default async function PoolPage({ params }: PageProps<"/apps/pools/[id]">
           <Stats
             items={[
               { label: poolCopy.stats.price, value: live ? formatNative(pool.priceWei) : "Pending" },
-              { label: poolCopy.stats.curve, value: live ? formatPercent(pool.curveProgress, 0) : "—" },
+              { label: poolCopy.stats.curve, value: live ? formatCurveProgress(pool.curveProgress) : "—" },
               { label: poolCopy.stats.uptime, value: pool.uptimePct === null ? exploreCopy.notReported : formatPercent(pool.uptimePct / 100) },
               { label: poolCopy.stats.revenue, value: pool.epochRevenueWei === null ? exploreCopy.noRevenue : formatNative(pool.epochRevenueWei) },
             ]}

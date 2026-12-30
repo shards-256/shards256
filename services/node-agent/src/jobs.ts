@@ -1,5 +1,6 @@
-import { openAsBlob } from "node:fs";
-import { mkdir, open, rm, stat } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { createReadStream, openAsBlob } from "node:fs";
+import { mkdir, open, rm, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describeError } from "@shards256/config";
 import { jobMarketAbi } from "@shards256/contracts-sdk";
@@ -74,12 +75,27 @@ function checkInput({ api, jobMarket }: JobOptions, job: OnchainJob, manifest: P
 }
 
 async function downloadInput(url: string, path: string, signal: AbortSignal): Promise<void> {
-  const response = await fetch(url, { signal: AbortSignal.any([signal, AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS)]) });
-  if (!response.ok || !response.body) throw new Error(`Storage answered ${response.status} to the download of an input`);
-  const { body } = response;
-  await writeChunks(path, async (write) => {
-    for await (const chunk of body) await write(chunk);
-  });
+  const controller = new AbortController();
+  const onAbort = () => controller.abort(signal.reason);
+  if (signal.aborted) controller.abort(signal.reason);
+  else signal.addEventListener("abort", onAbort, { once: true });
+  const timer = setTimeout(() => controller.abort(new Error("Download timed out")), DOWNLOAD_TIMEOUT_MS);
+
+  try {
+    const response = await fetch(url, { signal: controller.signal });
+    if (!response.ok || !response.body) throw new Error(`Storage answered ${response.status} to the download of an input`);
+    const reader = response.body.getReader();
+    await writeChunks(path, async (write) => {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (value) await write(value);
+      }
+    });
+  } finally {
+    clearTimeout(timer);
+    signal.removeEventListener("abort", onAbort);
+  }
 }
 
 async function decryptInput(options: JobOptions, manifest: PayloadManifest, payloadHash: Hex, ciphertextPath: string, inputPath: string): Promise<void> {
@@ -101,6 +117,47 @@ async function checkOutput(path: string, maxBytes: number): Promise<void> {
   );
   if (size === null) throw new JobError("The job program wrote no result");
   if (size > maxBytes) throw new JobError(`The result is larger than ${maxBytes} bytes`);
+}
+
+export const BUILTIN_RUNNER_IMAGE = "builtin";
+
+async function runBuiltinJob(inputPath: string, outputPath: string, jobId: Hex, template: string, signal: AbortSignal): Promise<void> {
+  const hash = createHash("sha256");
+  let inputBytes = 0;
+  await new Promise<void>((resolve, reject) => {
+    const stream = createReadStream(inputPath);
+    const onAbort = () => {
+      stream.destroy(signal.reason instanceof Error ? signal.reason : new Error("Aborted"));
+    };
+    if (signal.aborted) {
+      onAbort();
+      reject(signal.reason ?? new Error("Aborted"));
+      return;
+    }
+    signal.addEventListener("abort", onAbort, { once: true });
+    stream.on("data", (chunk) => {
+      const buffer = typeof chunk === "string" ? Buffer.from(chunk) : chunk;
+      inputBytes += buffer.byteLength;
+      hash.update(buffer);
+    });
+    stream.on("end", () => {
+      signal.removeEventListener("abort", onAbort);
+      resolve();
+    });
+    stream.on("error", (err) => {
+      signal.removeEventListener("abort", onAbort);
+      reject(err);
+    });
+  });
+  const report = {
+    jobId,
+    template,
+    runner: "shards256-node-agent-builtin",
+    inputBytes,
+    inputSha256: `0x${hash.digest("hex")}`,
+    completedAt: new Date().toISOString(),
+  };
+  await writeFile(outputPath, JSON.stringify(report, null, 2), { encoding: "utf8", mode: 0o600, signal });
 }
 
 /** Runs one job from the encrypted input to a signed receipt in the outbox. */
@@ -127,7 +184,11 @@ async function runJob(options: JobOptions, keys: ActiveKeys, { jobId, started }:
   const startedAt = nowSeconds();
   const timeoutSeconds = Number(job.deadline) - RESERVED_SECONDS - startedAt;
   if (timeoutSeconds <= 0) throw new JobError("There was not enough time left before the deadline");
-  await runContainer({ image, jobId, template: binding.template, inputPath, outputDirectory, timeoutMs: timeoutSeconds * 1000, signal });
+  if (image === BUILTIN_RUNNER_IMAGE) {
+    await runBuiltinJob(inputPath, outputPath, jobId, binding.template, signal);
+  } else {
+    await runContainer({ image, jobId, template: binding.template, inputPath, outputDirectory, timeoutMs: timeoutSeconds * 1000, signal });
+  }
   const gpuSeconds = Math.max(1, nowSeconds() - startedAt);
   await checkOutput(outputPath, maxFileBytes);
 

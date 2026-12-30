@@ -1,4 +1,4 @@
-import type { EscrowState, Hex, JobStage, JobStatus, Receipt, SignedReceipt } from "@shards256/types";
+import type { ClientJobSummary, EscrowState, Hex, JobStage, JobStatus, Receipt, SignedReceipt } from "@shards256/types";
 import type { Transaction } from "@shards256/db";
 
 type JobEventKind = "declined" | "settled" | "disputed" | "dispute_refunded" | "dispute_released" | "released" | "refunded";
@@ -32,6 +32,52 @@ function stageOf(row: JobRow, escrow: EscrowState): JobStage {
   if (row.epoch_accepted) return row.anchor ? "anchored" : "epoch_settled";
   if (row.receipt_signed) return "receipt_signed";
   return row.started ? "running" : "escrowed";
+}
+
+export async function listClientJobs(sql: Transaction, address: string): Promise<ClientJobSummary[]> {
+  const rows = await sql<
+    (JobRow & { pool_name: string; rune_ticker: string; payment_wei: string; mined_at: Date })[]
+  >`
+    select jobs.id, jobs.pool_id, jobs.submit_tx, jobs.refundable_at, jobs.payment_wei,
+      pools.name as pool_name, pools.rune_ticker, chain_blocks.mined_at,
+      latest.kind as last_event,
+      execution.job_id is not null as started, execution.failed_at is not null or receipt.rejection is not null as failed,
+      coalesce(receipt.mldsa_valid and receipt.ecdsa_valid and receipt.rejection is null, false) as receipt_signed,
+      included.epoch, acceptance.epoch is not null as epoch_accepted, anchor.txid as anchor
+    from jobs
+    join pools on pools.id = jobs.pool_id
+    join chain_blocks on chain_blocks.number = jobs.block_number
+    left join lateral (
+      select kind from job_events where job_id = jobs.id order by block_number desc, log_index desc limit 1
+    ) latest on true
+    left join job_events settlement on settlement.job_id = jobs.id and settlement.kind = 'settled'
+    left join job_executions execution on execution.job_id = jobs.id
+    left join receipts receipt on receipt.job_id = jobs.id
+    cross join lateral (select coalesce(settlement.epoch, receipt.epoch) as epoch) included
+    left join epoch_acceptances acceptance on acceptance.epoch = included.epoch
+      and not exists (select 1 from epoch_cancellations cancelled where cancelled.epoch = acceptance.epoch)
+    left join bitcoin_anchors anchor on anchor.epoch = acceptance.epoch and anchor.block_height is not null
+    where jobs.client = ${address}
+    order by jobs.block_number desc, jobs.id
+    limit 50`;
+
+  return rows.map((row) => {
+    const escrow = row.last_event ? ESCROW_AFTER[row.last_event] : "held";
+    return {
+      jobId: row.id,
+      poolId: row.pool_id,
+      poolName: row.pool_name,
+      runeTicker: row.rune_ticker,
+      paymentWei: row.payment_wei,
+      createdAt: row.mined_at.toISOString(),
+      stage: stageOf(row, escrow),
+      escrow,
+      refundableAt: row.refundable_at.getTime() / 1000,
+      submitTx: row.submit_tx,
+      epoch: row.epoch === null ? null : Number(row.epoch),
+      bitcoinAnchorTx: row.anchor,
+    };
+  });
 }
 
 export async function readJob(sql: Transaction, jobId: string): Promise<JobStatus | null> {

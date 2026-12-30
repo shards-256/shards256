@@ -1,6 +1,6 @@
-import type { Hex, JobStatus, OperatorStatus, PayloadDownload, PoolDetail, PoolSummary, Position, ProtocolConfig, Receipt, SlashCase } from "@shards256/types";
+import type { ClientJobSummary, Hex, JobStatus, OperatorStatus, PayloadDownload, PoolDetail, PoolSummary, Position, ProtocolConfig, Receipt, SlashCase } from "@shards256/types";
 import { listPositions, listSlashCases, readOperator } from "./queries/accounts.ts";
-import { readJob, readReceipt } from "./queries/jobs.ts";
+import { listClientJobs, readJob, readReceipt } from "./queries/jobs.ts";
 import { listPools, readPool } from "./queries/pools.ts";
 import type { Transaction } from "@shards256/db";
 
@@ -10,6 +10,7 @@ export interface ApiResponses {
   "/pools": PoolSummary[];
   "/pools/:poolId": PoolDetail;
   "/jobs/:jobId": JobStatus;
+  "/client-jobs/:address": ClientJobSummary[];
   "/jobs/:jobId/result": PayloadDownload;
   "/receipts/:jobId": Receipt;
   "/positions/:address": Position[];
@@ -39,6 +40,7 @@ const READERS: { [Path in DatabasePath]: Reader<Path> } = {
   "/pools/:poolId": ({ sql, heartbeatSeconds, bitcoinConfirmations }, poolId) =>
     readPool(sql, heartbeatSeconds, poolId, bitcoinConfirmations),
   "/jobs/:jobId": ({ sql }, jobId) => readJob(sql, jobId),
+  "/client-jobs/:address": ({ sql }, address) => listClientJobs(sql, address),
   "/receipts/:jobId": ({ sql, chainId, jobMarket }, jobId) => readReceipt(sql, jobId, { chainId, jobMarket }),
   "/positions/:address": ({ sql }, address) => listPositions(sql, address),
   "/operators/:address": ({ sql, heartbeatSeconds }, address) => readOperator(sql, heartbeatSeconds, address),
@@ -58,6 +60,7 @@ export const ROUTES: readonly Route[] = [
   { resource: "pools", parameter: null, read: READERS["/pools"] },
   { resource: "pools", parameter: BYTES32, read: READERS["/pools/:poolId"] },
   { resource: "jobs", parameter: BYTES32, read: READERS["/jobs/:jobId"] },
+  { resource: "client-jobs", parameter: ADDRESS, read: READERS["/client-jobs/:address"] },
   { resource: "receipts", parameter: BYTES32, read: READERS["/receipts/:jobId"] },
   { resource: "positions", parameter: ADDRESS, read: READERS["/positions/:address"] },
   { resource: "operators", parameter: ADDRESS, read: READERS["/operators/:address"] },

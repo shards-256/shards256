@@ -56,16 +56,24 @@ export const createApprovals =
       throw new RequestError(400, "The signatures do not match the keys in the file");
     }
 
-    const keySetHash = hashKeySet({ ecdsaPublicKey, mldsaKeyHash: sha256Hex(mldsaPublicKey), mlkemKeyHash: sha256Hex(mlkemPublicKey), attestation });
+    const mldsaKeyHash = sha256Hex(mldsaPublicKey);
+    const mlkemKeyHash = sha256Hex(mlkemPublicKey);
+    const keySetHash = hashKeySet({ ecdsaPublicKey, mldsaKeyHash, mlkemKeyHash, attestation });
     // Without this, anyone could replace the approval of another operator. Asks the chain, because the wallet may be a contract.
     if (!(await chain.verifyMessage({ address: operator, message: approvalMessage(keySetHash), signature }))) {
       throw new RequestError(401, "The signature is not from the wallet in the file");
     }
 
-    await store.write(
-      (sql) => sql`
+    await store.write(async (sql) => {
+      await sql`
         insert into approval_requests (operator, key_set_hash) values (${operator}, ${keySetHash})
-        on conflict (operator) do update set key_set_hash = excluded.key_set_hash, requested_at = now(), approved_at = null`,
-    );
+        on conflict (operator) do update set key_set_hash = excluded.key_set_hash, requested_at = now(), approved_at = null`;
+      await sql`
+        insert into node_public_keys ${sql([
+          { key_hash: mldsaKeyHash, algorithm: "ml-dsa-44", public_key: mldsaPublicKey },
+          { key_hash: mlkemKeyHash, algorithm: "ml-kem-768-x25519", public_key: mlkemPublicKey },
+        ])}
+        on conflict do nothing`;
+    });
     return { keySetHash };
   };

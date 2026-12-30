@@ -8,7 +8,7 @@ import { publicKeyToAddress } from "viem/utils";
 import { postSigned, sendPublicKeys, type ApiOptions } from "./api-client.ts";
 import { prepareImage } from "./container.ts";
 import { describeGpus, readGpus } from "./gpus.ts";
-import { clearWork, runOpenJobs, type ActiveKeys, type JobOptions } from "./jobs.ts";
+import { BUILTIN_RUNNER_IMAGE, clearWork, runOpenJobs, type ActiveKeys, type JobOptions } from "./jobs.ts";
 import { openOutbox } from "./outbox.ts";
 import { openEncryptionKey, openRegisteredKeySet, readRegisteredKeys, type RegisteredKeysOptions } from "./registered-keys.ts";
 
@@ -90,10 +90,14 @@ function startJobs(image: string): Promise<void> {
   return repeat(JOB_INTERVAL_MS, async () => {
     if (!imageReady) {
       await clearWork(options);
-      const gpus = await readGpus();
-      await prepareImage(image, stopping.signal);
+      if (image === BUILTIN_RUNNER_IMAGE) {
+        console.log("[node-agent] Ready for jobs with built-in runner");
+      } else {
+        const gpus = await readGpus();
+        await prepareImage(image, stopping.signal);
+        console.log(`[node-agent] Ready for jobs with ${image} on ${describeGpus(gpus)}, driver ${gpus[0]!.driverVersion}`);
+      }
       imageReady = true;
-      console.log(`[node-agent] Ready for jobs with ${image} on ${describeGpus(gpus)}, driver ${gpus[0]!.driverVersion}`);
     }
     if (!active) return null;
     const problem = await runOpenJobs(options, active, stopping.signal);

@@ -1,5 +1,5 @@
 import { networkConfig } from "@/config/network";
-import type { JobStatus, OperatorStatus, PayloadDownload, PoolDetail, PoolSummary, Position, ProtocolConfig, Receipt, SlashCase } from "@shards256/types";
+import type { ClientJobSummary, JobStatus, OperatorStatus, PayloadDownload, PoolDetail, PoolSummary, Position, ProtocolConfig, Receipt, SlashCase } from "@shards256/types";
 
 /**
  * Result of an API read. "unavailable" means the request failed, so pages can show one honest message instead of an empty list that looks like real data.
@@ -29,6 +29,7 @@ export const indexer = {
   pools: () => read<PoolSummary[]>("/pools"),
   pool: (id: string) => read<PoolDetail>(`/pools/${segment(id)}`),
   job: (jobId: string) => read<JobStatus>(`/jobs/${segment(jobId)}`),
+  clientJobs: (address: string) => read<ClientJobSummary[]>(`/client-jobs/${segment(address)}`),
   result: (jobId: string) => read<PayloadDownload>(`/jobs/${segment(jobId)}/result`),
   receipt: (jobId: string) => read<Receipt>(`/receipts/${segment(jobId)}`),
   positions: (address: string) => read<Position[]>(`/positions/${segment(address)}`),

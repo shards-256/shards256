@@ -1,3 +1,4 @@
+import { SiteFooter } from "@/components/footer/SiteFooter";
 import { AppHeader } from "./AppHeader";
 import styles from "./AppShell.module.css";
 
@@ -7,6 +8,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <div className={styles.shell}>
       <AppHeader />
       <main className={styles.content}>{children}</main>
+      <SiteFooter />
     </div>
   );
 }

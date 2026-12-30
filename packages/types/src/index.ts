@@ -116,6 +116,13 @@ export interface JobStatus {
   bitcoinAnchorTx: string | null;
 }
 
+export interface ClientJobSummary extends JobStatus {
+  poolName: string;
+  runeTicker: string;
+  paymentWei: string;
+  createdAt: string;
+}
+
 export interface Receipt {
   signed: SignedReceipt;
   /** Receipt root PQEpochVerifier accepted for the epoch. */
